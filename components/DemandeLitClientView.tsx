@@ -12,38 +12,68 @@ import { trackMetaLead } from "@/lib/metaPixel";
 // =============================================================================
 // CONFIG
 // Envoi sans serveur mail : FormSubmit (https://formsubmit.co) transmet le
-// formulaire directement vers la boîte Gmail. Pour masquer l'adresse après
-// activation, remplacer par l'alias fourni par FormSubmit via la variable
+// formulaire directement vers la boîte Gmail. Après activation, FormSubmit
+// fournit un alias qui masque l'adresse : le renseigner dans
 // NEXT_PUBLIC_LIT_FORM_ENDPOINT (ex: https://formsubmit.co/ajax/abc123...).
 // =============================================================================
 
 const FORM_ENDPOINT =
-  process.env.NEXT_PUBLIC_LIT_FORM_ENDPOINT || "https://formsubmit.co/ajax/kansotex@gmail.com";
+  process.env.NEXT_PUBLIC_LIT_FORM_ENDPOINT || "https://formsubmit.co/ajax/m.anaslabzar@gmail.com";
 
 const WHATSAPP_NUMBER = "212661090950";
 
 // =============================================================================
-// DATA
+// DATA — dimensions disponibles (catalogue drap housse Kansotex)
 // =============================================================================
 
-type BedSize = { id: string; w: number; l: number; labelFr: string; labelEn: string; hintFr: string; hintEn: string };
+type BedSize = { id: string; w: number; l: number };
+type SizeGroup = { id: string; fr: string; en: string; subFr: string; subEn: string; sizes: BedSize[] };
 
-const BED_SIZES: BedSize[] = [
-  { id: "90x190", w: 90, l: 190, labelFr: "90 × 190 cm", labelEn: "90 × 190 cm", hintFr: "1 place", hintEn: "Single" },
-  { id: "140x190", w: 140, l: 190, labelFr: "140 × 190 cm", labelEn: "140 × 190 cm", hintFr: "2 places", hintEn: "Double" },
-  { id: "160x200", w: 160, l: 200, labelFr: "160 × 200 cm", labelEn: "160 × 200 cm", hintFr: "Queen", hintEn: "Queen" },
-  { id: "180x200", w: 180, l: 200, labelFr: "180 × 200 cm", labelEn: "180 × 200 cm", hintFr: "King", hintEn: "King" },
-  { id: "200x200", w: 200, l: 200, labelFr: "200 × 200 cm", labelEn: "200 × 200 cm", hintFr: "Super King", hintEn: "Super King" },
+const s = (w: number, l: number): BedSize => ({ id: `${w}x${l}`, w, l });
+
+const SIZE_GROUPS: SizeGroup[] = [
+  {
+    id: "1p",
+    fr: "1 personne",
+    en: "Single",
+    subFr: "80 à 120 cm de large",
+    subEn: "80 to 120 cm wide",
+    sizes: [s(80, 190), s(80, 200), s(90, 190), s(90, 200), s(100, 200), s(110, 200), s(120, 200)],
+  },
+  {
+    id: "2p",
+    fr: "2 personnes",
+    en: "Double",
+    subFr: "140 à 160 cm de large",
+    subEn: "140 to 160 cm wide",
+    sizes: [s(140, 190), s(140, 200), s(160, 200)],
+  },
+  {
+    id: "king",
+    fr: "King & Super King",
+    en: "King & Super King",
+    subFr: "180 à 200 cm de large",
+    subEn: "180 to 200 cm wide",
+    sizes: [s(180, 200), s(200, 200), s(200, 210), s(200, 220)],
+  },
 ];
 
+const ALL_SIZES = SIZE_GROUPS.flatMap((g) => g.sizes);
+const sizeLabel = (b: BedSize) => `${b.w} × ${b.l} cm`;
+
 const PRODUCTS = [
+  { id: "drap-housse", fr: "Drap housse", en: "Fitted sheet", subFr: "Bonnet ajusté à votre matelas", subEn: "Fitted to your mattress" },
   { id: "parure", fr: "Parure complète", en: "Full bedding set", subFr: "Housse, drap & taies", subEn: "Cover, sheet & cases" },
-  { id: "drap-housse", fr: "Drap housse", en: "Fitted sheet", subFr: "Bonnets profonds", subEn: "Deep pockets" },
-  { id: "housse-couette", fr: "Housse de couette", en: "Duvet cover", subFr: "Satin, percale, lin", subEn: "Sateen, percale, linen" },
-  { id: "couette", fr: "Couette", en: "Duvet", subFr: "Toutes saisons", subEn: "All seasons" },
-  { id: "oreillers", fr: "Oreillers & taies", en: "Pillows & cases", subFr: "Confort hôtelier", subEn: "Hotel comfort" },
-  { id: "protege", fr: "Protège-matelas", en: "Mattress protector", subFr: "Imperméable", subEn: "Waterproof" },
-  { id: "plaid", fr: "Plaid & jeté de lit", en: "Throw & bedspread", subFr: "Finition décor", subEn: "Decor finish" },
+  { id: "housse-couette", fr: "Housse de couette", en: "Duvet cover", subFr: "Coordonnée au drap", subEn: "Matching the sheet" },
+  { id: "taies", fr: "Taies d'oreiller", en: "Pillowcases", subFr: "Par paire", subEn: "By pair" },
+  { id: "protege", fr: "Protège-matelas", en: "Mattress protector", subFr: "Même dimension", subEn: "Same size" },
+];
+
+const USAGES = [
+  { id: "maison", fr: "Maison", en: "Home" },
+  { id: "riad", fr: "Riad / Hôtel", en: "Riad / Hotel" },
+  { id: "location", fr: "Airbnb", en: "Airbnb" },
+  { id: "villa", fr: "Villa", en: "Villa" },
 ];
 
 const DETAILS = [
@@ -52,36 +82,37 @@ const DETAILS = [
   { src: "/demande-lit/detail-toucher.jpg", fr: "Le toucher", en: "The feel", subFr: "Matière douce et respirante", subEn: "Soft, breathable fabric" },
 ];
 
-const USAGES = [
-  { id: "maison", fr: "Maison / Appartement", en: "Home / Apartment" },
-  { id: "riad", fr: "Riad / Hôtel", en: "Riad / Hotel" },
-  { id: "location", fr: "Airbnb / Location", en: "Airbnb / Rental" },
-  { id: "villa", fr: "Villa", en: "Villa" },
-];
+// =============================================================================
+// SMALL PURE HELPERS (kept outside render)
+// =============================================================================
+
+function isSubmittedTooFast(mountedAtMs: number): boolean {
+  return Date.now() - mountedAtMs < 3000;
+}
+
+function generateRequestRef(): string {
+  return `KTX-LIT-${Math.floor(10000 + Math.random() * 90000)}`;
+}
 
 // =============================================================================
 // ICONS
 // =============================================================================
 
 function BedGlyph({ w, l, active }: { w: number; l: number; active: boolean }) {
-  // Proportional bed silhouette (top view), scaled so 200 cm == full box width
-  const bw = Math.round((w / 200) * 30);
-  const bl = Math.round((l / 200) * 34);
-  const x = (34 - bw) / 2;
-  const y = (38 - bl) / 2;
-  const pillowW = w >= 140 ? (bw - 6) / 2 : bw - 4;
+  // Top view of the bed, proportional: 220 cm == full box height
+  const bw = Math.max(10, Math.round((w / 220) * 26));
+  const bl = Math.round((l / 220) * 32);
+  const x = (28 - bw) / 2;
+  const y = (34 - bl) / 2;
+  const two = w >= 140;
+  const pw = two ? (bw - 5) / 2 : bw - 4;
+  const fill = active ? "#c5a059" : "currentColor";
   return (
-    <svg viewBox="0 0 34 38" className="h-9 w-8 shrink-0" aria-hidden>
-      <rect x={x} y={y} width={bw} height={bl} rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
-      {w >= 140 ? (
-        <>
-          <rect x={x + 2} y={y + 2} width={pillowW} height="5" rx="1.5" fill={active ? "#c5a059" : "currentColor"} opacity={active ? 1 : 0.25} />
-          <rect x={x + 4 + pillowW} y={y + 2} width={pillowW} height="5" rx="1.5" fill={active ? "#c5a059" : "currentColor"} opacity={active ? 1 : 0.25} />
-        </>
-      ) : (
-        <rect x={x + 2} y={y + 2} width={pillowW} height="5" rx="1.5" fill={active ? "#c5a059" : "currentColor"} opacity={active ? 1 : 0.25} />
-      )}
-      <line x1={x} y1={y + 11} x2={x + bw} y2={y + 11} stroke="currentColor" strokeWidth="1" opacity="0.5" />
+    <svg viewBox="0 0 28 34" className="h-8 w-7 shrink-0" aria-hidden>
+      <rect x={x} y={y} width={bw} height={bl} rx="2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <rect x={x + 2} y={y + 2} width={pw} height="4" rx="1.2" fill={fill} opacity={active ? 1 : 0.3} />
+      {two && <rect x={x + 3 + pw} y={y + 2} width={pw} height="4" rx="1.2" fill={fill} opacity={active ? 1 : 0.3} />}
+      <line x1={x} y1={y + 9} x2={x + bw} y2={y + 9} stroke="currentColor" strokeWidth="0.9" opacity="0.45" />
     </svg>
   );
 }
@@ -112,7 +143,7 @@ function TrustBadges({ isEn, className = "" }: { isEn: boolean; className?: stri
   return (
     <ul className={`grid grid-cols-3 gap-2 sm:gap-3 ${className}`}>
       {items.map((b) => (
-        <li key={b.t} className="rounded-2xl border border-[#e5dfd5] bg-white/70 px-3 py-3 text-center">
+        <li key={b.t} className="rounded-2xl border border-[#e5dfd5] bg-white/70 px-2 sm:px-3 py-3 text-center">
           <span className="block text-[11px] sm:text-xs font-semibold text-[#161513] leading-tight">{b.t}</span>
           <span className="block mt-0.5 text-[10px] text-[#161513]/50">{b.s}</span>
         </li>
@@ -126,14 +157,6 @@ function TrustBadges({ isEn, className = "" }: { isEn: boolean; className?: stri
 // =============================================================================
 
 type Status = "idle" | "sending" | "sent" | "error";
-
-function isSubmittedTooFast(mountedAtMs: number): boolean {
-  return Date.now() - mountedAtMs < 3000;
-}
-
-function generateRequestRef(): string {
-  return `KTX-LIT-${Math.floor(10000 + Math.random() * 90000)}`;
-}
 
 export function DemandeLitClientView() {
   const pathname = usePathname();
@@ -150,10 +173,9 @@ export function DemandeLitClientView() {
 
   // Step 1
   const [sizes, setSizes] = useState<string[]>([]);
-  const [otherOn, setOtherOn] = useState(false);
-  const [otherSize, setOtherSize] = useState("");
+  const [height, setHeight] = useState("");
   // Step 2
-  const [products, setProducts] = useState<string[]>([]);
+  const [products, setProducts] = useState<string[]>(["drap-housse"]);
   const [beds, setBeds] = useState(1);
   const [usage, setUsage] = useState<string>("maison");
   // Step 3
@@ -179,8 +201,8 @@ export function DemandeLitClientView() {
       if (v) t[k] = v.slice(0, 200);
     });
     // Optional prefill from ad link: ?taille=160x200
-    const pre = params.get("taille") || params.get("size");
-    if (pre && BED_SIZES.some((b) => b.id === pre)) {
+    const pre = (params.get("taille") || params.get("size") || "").toLowerCase().replace("*", "x");
+    if (pre && ALL_SIZES.some((b) => b.id === pre)) {
       queueMicrotask(() => setSizes([pre]));
     }
     tracking.current = t;
@@ -196,15 +218,11 @@ export function DemandeLitClientView() {
   const toggle = (list: string[], set: (v: string[]) => void, id: string) =>
     set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-  const sizeLabels = useMemo(() => {
-    const l = BED_SIZES.filter((b) => sizes.includes(b.id)).map((b) => b.labelFr);
-    if (otherOn && otherSize.trim()) l.push(`Autre : ${otherSize.trim()}`);
-    else if (otherOn) l.push("Autre (à préciser)");
-    return l;
-  }, [sizes, otherOn, otherSize]);
-
+  // Keep catalogue order whatever the click order
+  const sizeLabels = useMemo(() => ALL_SIZES.filter((b) => sizes.includes(b.id)).map(sizeLabel), [sizes]);
   const productLabels = PRODUCTS.filter((p) => products.includes(p.id)).map((p) => p.fr);
   const usageLabel = USAGES.find((u) => u.id === usage)?.fr ?? "";
+  const heightClean = height.replace(/[^\d]/g, "").slice(0, 2);
 
   const phoneDigits = phone.replace(/[^\d]/g, "");
   const phoneValid = phoneDigits.length >= 9 && phoneDigits.length <= 15;
@@ -254,7 +272,7 @@ export function DemandeLitClientView() {
     const ref = generateRequestRef();
 
     const payload: Record<string, string> = {
-      _subject: `Nouvelle demande de lit — ${name.trim()} (${sizeLabels.join(", ")})`,
+      _subject: `Demande drap housse — ${name.trim()} — ${sizeLabels.join(", ")}`,
       _template: "table",
       _captcha: "false",
       "Référence": ref,
@@ -262,7 +280,8 @@ export function DemandeLitClientView() {
       "Téléphone / WhatsApp": phone.trim(),
       "Ville": city.trim() || "—",
       "Email": email.trim() || "—",
-      "Dimension(s) du lit": sizeLabels.join(" | "),
+      "Dimension(s)": sizeLabels.join(" | "),
+      "Hauteur du matelas": heightClean ? `${heightClean} cm` : "Non précisée",
       "Articles souhaités": productLabels.join(" | "),
       "Nombre de lits": String(beds),
       "Usage": usageLabel,
@@ -271,13 +290,13 @@ export function DemandeLitClientView() {
       "Source": tracking.current.utm_source || (tracking.current.fbclid ? "Meta Ads" : "Site web"),
       "Campagne": tracking.current.utm_campaign || "—",
       "Annonce": tracking.current.utm_content || "—",
-      "Page": typeof window !== "undefined" ? window.location.origin + window.location.pathname : "",
+      "Page": window.location.origin + window.location.pathname,
       _honey: "",
     };
     if (email.trim()) payload._replyto = email.trim();
 
     try {
-      // keepalive: la requête continue même si l'utilisateur quitte la page
+      // keepalive: the request survives even if the visitor leaves the page
       const request = fetch(FORM_ENDPOINT, {
         method: "POST",
         keepalive: true,
@@ -289,8 +308,8 @@ export function DemandeLitClientView() {
         if (!ok) throw new Error(data.message || `HTTP ${res.status}`);
         return "ok" as const;
       });
-      // FormSubmit peut répondre lentement : au-delà de 10 s on confirme à
-      // l'utilisateur pendant que l'envoi se termine en arrière-plan.
+      // FormSubmit can be slow: after 10 s we confirm to the visitor while
+      // the request finishes in the background.
       const slow = new Promise<"slow">((r) => setTimeout(() => r("slow"), 10000));
       const outcome = await Promise.race([request, slow]);
       if (outcome === "slow") request.catch((err) => console.error("Demande lit (background):", err));
@@ -299,7 +318,6 @@ export function DemandeLitClientView() {
       setStatus("sent");
       scrollToCard();
 
-      // Conversion tracking (Meta Pixel + GA4 if present on the page)
       trackMetaLead({ content_name: "Demande de lit", content_category: sizeLabels.join(", "), eventId: ref });
       const w = window as unknown as { gtag?: (...a: unknown[]) => void };
       w.gtag?.("event", "generate_lead", { event_category: "demande_lit", event_label: sizeLabels.join(", ") });
@@ -319,36 +337,34 @@ export function DemandeLitClientView() {
     [
       tr("Bonjour Kansotex, je souhaite une demande de linge de lit.", "Hello Kansotex, I'd like a bedding request."),
       sizeLabels.length ? `${tr("Dimension", "Size")} : ${sizeLabels.join(", ")}` : null,
+      heightClean ? `${tr("Hauteur matelas", "Mattress height")} : ${heightClean} cm` : null,
       productLabels.length ? `${tr("Articles", "Items")} : ${productLabels.join(", ")}` : null,
       beds > 1 ? `${tr("Nombre de lits", "Beds")} : ${beds}` : null,
       name ? `${tr("Nom", "Name")} : ${name}` : null,
-      reference ? `Ref : ${reference}` : null,
+      reference && reference !== "KTX-LIT" ? `Ref : ${reference}` : null,
     ]
       .filter(Boolean)
       .join("\n")
   );
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappText}`;
 
-  const stepTitles = [
-    tr("Quelle est la dimension de votre lit ?", "What is your bed size?"),
-    tr("Que souhaitez-vous recevoir ?", "What would you like?"),
-    tr("Où pouvons-nous vous répondre ?", "Where can we reach you?"),
-  ];
-  const stepHints = [
-    tr("Plusieurs réponses possibles", "Several answers possible"),
-    tr("Plusieurs réponses possibles", "Several answers possible"),
-    tr("Un conseiller vous recontacte rapidement", "An advisor will get back to you shortly"),
+  const STEPS = [
+    // Titles are set in Termina, which has no accents nor "?" : keep them plain.
+    { label: tr("Dimension", "Size"), title: tr("La dimension de votre lit", "Your bed size"), hint: tr("Quelle est la dimension de votre lit ? Plusieurs réponses possibles.", "What is your bed size? Several answers possible.") },
+    { label: tr("Articles", "Items"), title: tr("Vos articles", "Your items"), hint: tr("Que souhaitez-vous recevoir ? Plusieurs réponses possibles.", "What would you like? Several answers possible.") },
+    { label: tr("Contact", "Contact"), title: tr("Pour vous recontacter", "How to reach you"), hint: tr("Un conseiller vous recontacte sous 24h, par téléphone ou WhatsApp.", "An advisor gets back to you within 24h, by phone or WhatsApp.") },
   ];
 
   const inputCls =
-    "w-full bg-white border border-[#e5dfd5] rounded-xl px-4 py-3.5 text-[15px] sm:text-sm font-sans text-[#161513] placeholder:text-[#161513]/35 outline-none focus:border-[#161513] focus:ring-4 focus:ring-[#161513]/5 transition";
-  const labelCls = "text-[10px] font-sans uppercase tracking-widest text-[#161513]/60 font-semibold block";
+    "w-full bg-white border border-[#e5dfd5] rounded-xl px-4 py-3.5 text-base sm:text-sm font-sans text-[#161513] placeholder:text-[#161513]/35 outline-none focus:border-[#161513] focus:ring-4 focus:ring-[#161513]/5 transition";
+  const labelCls = "text-[10px] font-sans uppercase tracking-[0.18em] text-[#161513]/55 font-semibold block";
+  const eyebrowCls = "font-sans font-semibold text-[10px] sm:text-[11px] uppercase tracking-[0.25em] text-[#c5a059]";
 
   return (
     <div className="min-h-screen bg-[#f8f6f0] text-[#161513] font-sans antialiased selection:bg-[#161513] selection:text-white pb-24 md:pb-20">
       <LuxuryMenuOverlay isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
 
-      {/* HEADER — identique au reste du site */}
+      {/* HEADER — same as the rest of the site */}
       <header className="sticky top-0 z-40 bg-[#f8f6f0]/90 backdrop-blur-md border-b border-[#e5dfd5] py-3.5">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12 relative flex items-center justify-between min-h-[48px]">
           <div className="flex items-center z-10">
@@ -381,13 +397,13 @@ export function DemandeLitClientView() {
         </div>
       </header>
 
-      <main className="max-w-[1300px] mx-auto px-4 sm:px-8 lg:px-12 pt-4 sm:pt-10">
-        <div className="grid lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-12 items-start">
+      <main className="max-w-[1300px] mx-auto px-4 sm:px-8 lg:px-12 pt-4 sm:pt-8 lg:pt-10">
+        <div className="grid lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-10 xl:gap-12 items-start">
           {/* ============================================================ */}
           {/* LEFT — VISUAL & REASSURANCE                                   */}
           {/* ============================================================ */}
           <aside className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="relative overflow-hidden rounded-3xl bg-[#e7e0d4] aspect-[2/1] sm:aspect-[16/9] lg:aspect-[4/5]">
+            <div className="relative overflow-hidden rounded-3xl bg-[#e7e0d4] aspect-[16/10] sm:aspect-[16/8] lg:aspect-[4/5]">
               <Image
                 src="/demande-lit/lit-principale.jpg"
                 alt={tr("Chambre habillée de linge de lit Kansotex", "Bedroom dressed in Kansotex bed linen")}
@@ -396,19 +412,23 @@ export function DemandeLitClientView() {
                 sizes="(min-width: 1024px) 40vw, 100vw"
                 className="object-cover object-[60%_45%] lg:object-[64%_center]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#161513]/80 via-[#161513]/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#161513]/85 via-[#161513]/25 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-4 sm:p-7 text-[#faf8f5]">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#faf8f5]/15 backdrop-blur-sm text-[9px] sm:text-[10px] uppercase tracking-[0.25em] font-semibold">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#faf8f5]/15 backdrop-blur-sm font-termina text-[8px] sm:text-[9px] uppercase tracking-[0.25em]">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#c5a059]" />
-                  {tr("Linge de lit · Sur mesure", "Bed linen · Made to measure")}
+                  <span>{tr("Drap housse", "Fitted sheet")}</span>
+                  <span className="w-1 h-1 rounded-full bg-[#faf8f5]/60" />
+                  <span>{tr("14 dimensions", "14 sizes")}</span>
                 </div>
-                <h1 className="mt-2 sm:mt-3 font-sans text-[22px] sm:text-3xl lg:text-4xl font-extrabold uppercase tracking-[-0.01em] leading-[1.02]">
-                  {tr("Le linge parfait pour votre lit", "The perfect linen for your bed")}
+                <h1 className="mt-3 font-termina text-[18px] sm:text-[26px] lg:text-[30px] uppercase leading-[1.12] tracking-[0.01em]">
+                  {tr("La bonne dimension,", "The right size,")}
+                  <br />
+                  {tr("le confort parfait", "perfect comfort")}
                 </h1>
-                <p className="hidden sm:block mt-2 text-xs sm:text-sm text-[#faf8f5]/80 font-light leading-relaxed max-w-md">
+                <p className="hidden sm:block mt-3 text-xs sm:text-sm text-[#faf8f5]/80 font-light leading-relaxed max-w-md">
                   {tr(
-                    "Indiquez la dimension de votre lit, nous vous proposons les parures adaptées avec prix et disponibilités.",
-                    "Tell us your bed size and we'll suggest matching sets with prices and availability."
+                    "Choisissez la dimension de votre lit : nous vous envoyons prix et disponibilités sous 24h.",
+                    "Choose your bed size: we send you prices and availability within 24h."
                   )}
                 </p>
               </div>
@@ -421,7 +441,7 @@ export function DemandeLitClientView() {
           {/* RIGHT — FORM CARD                                             */}
           {/* ============================================================ */}
           <section ref={cardRef} className="lg:col-span-7 scroll-mt-24">
-            <div className="rounded-3xl bg-white border border-[#e5dfd5] shadow-sm overflow-hidden">
+            <div className="rounded-3xl bg-white border border-[#e5dfd5] shadow-[0_20px_60px_-30px_rgba(22,21,19,0.25)] overflow-hidden">
               {status === "sent" ? (
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
@@ -433,10 +453,8 @@ export function DemandeLitClientView() {
                   <div className="w-16 h-16 rounded-full bg-[#161513] text-[#c5a059] flex items-center justify-center mx-auto">
                     <Check className="w-7 h-7" />
                   </div>
-                  <p className="mt-6 font-termina text-[10px] uppercase tracking-[0.25em] text-[#c5a059]">
-                    {tr("Demande reçue", "Request received")}
-                  </p>
-                  <h2 className="mt-2 text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                  <p className={`mt-6 ${eyebrowCls}`}>{tr("Demande reçue", "Request received")}</p>
+                  <h2 className="mt-3 font-sans font-extrabold text-2xl sm:text-3xl uppercase tracking-tight leading-tight">
                     {tr("Merci", "Thank you")} {name.split(" ")[0]}
                   </h2>
                   <p className="mt-3 text-sm text-[#161513]/65 font-light leading-relaxed max-w-md mx-auto">
@@ -445,8 +463,17 @@ export function DemandeLitClientView() {
                       "Our team will contact you by phone or WhatsApp with a proposal tailored to your bed."
                     )}
                   </p>
+                  {sizeLabels.length > 0 && (
+                    <div className="mt-5 flex flex-wrap justify-center gap-1.5">
+                      {sizeLabels.map((l) => (
+                        <span key={l} className="rounded-full bg-[#f3eee5] px-3 py-1 text-[11px] text-[#161513]/70">
+                          {l}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {reference && reference !== "KTX-LIT" && (
-                    <p className="mt-5 inline-block rounded-full border border-[#e5dfd5] bg-[#f8f6f0] px-4 py-1.5 font-mono text-xs text-[#161513]/70">
+                    <p className="mt-4 inline-block rounded-full border border-[#e5dfd5] bg-[#f8f6f0] px-4 py-1.5 font-mono text-xs text-[#161513]/70">
                       Ref · {reference}
                     </p>
                   )}
@@ -455,14 +482,14 @@ export function DemandeLitClientView() {
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#161513] text-[#faf8f5] hover:bg-black text-[11px] font-bold uppercase tracking-wider transition"
+                      className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-full bg-[#161513] text-[#faf8f5] hover:bg-black text-[11px] font-bold uppercase tracking-wider transition"
                     >
                       <WhatsAppIcon />
                       {tr("Accélérer sur WhatsApp", "Continue on WhatsApp")}
                     </a>
                     <Link
                       href={`/${locale}/univers/linge-de-lit`}
-                      className="inline-flex items-center justify-center px-6 py-3.5 rounded-full border border-[#161513]/25 hover:border-[#161513] text-[11px] font-bold uppercase tracking-wider transition"
+                      className="inline-flex items-center justify-center px-6 h-12 rounded-full border border-[#161513]/25 hover:border-[#161513] text-[11px] font-bold uppercase tracking-wider transition"
                     >
                       {tr("Voir la collection", "See the collection")}
                     </Link>
@@ -470,37 +497,53 @@ export function DemandeLitClientView() {
                 </motion.div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate>
-                  {/* Progress */}
-                  <div className="px-5 sm:px-8 pt-5 sm:pt-7">
-                    <div className="flex items-center justify-between text-[11px] mb-2.5">
-                      <span className="font-bold text-[#c5a059] uppercase tracking-wider">
-                        {tr("Étape", "Step")} {step} / 3
-                      </span>
-                      <div className="flex gap-1.5" aria-hidden>
-                        {[1, 2, 3].map((i) => (
+                  {/* Stepper */}
+                  <ol className="grid grid-cols-3 border-b border-[#efe9df] bg-[#fcfbf8]" aria-label={tr("Étapes", "Steps")}>
+                    {STEPS.map((st, i) => {
+                      const n = i + 1;
+                      const done = n < step;
+                      const current = n === step;
+                      return (
+                        <li key={st.label} className="relative">
                           <button
-                            key={i}
                             type="button"
-                            tabIndex={-1}
-                            onClick={() => i < step && go(i)}
-                            className={`h-1.5 rounded-full transition-all ${
-                              i === step ? "w-8 bg-[#161513]" : i < step ? "w-4 bg-[#c5a059] cursor-pointer" : "w-4 bg-[#e5dfd5]"
+                            onClick={() => done && go(n)}
+                            disabled={!done}
+                            aria-current={current ? "step" : undefined}
+                            className={`w-full flex items-center justify-center gap-2 px-2 py-3.5 sm:py-4 text-left transition ${
+                              done ? "cursor-pointer hover:bg-[#f6f2ea]" : "cursor-default"
+                            }`}
+                          >
+                            <span
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition ${
+                                current
+                                  ? "bg-[#161513] text-[#faf8f5]"
+                                  : done
+                                  ? "bg-[#c5a059] text-[#161513]"
+                                  : "border border-[#d8d1c5] text-[#161513]/40"
+                              }`}
+                            >
+                              {done ? <Check /> : n}
+                            </span>
+                            <span
+                              className={`font-termina text-[8px] sm:text-[9px] uppercase tracking-[0.18em] ${
+                                current ? "text-[#161513]" : "text-[#161513]/40"
+                              }`}
+                            >
+                              {st.label}
+                            </span>
+                          </button>
+                          <span
+                            className={`absolute bottom-0 left-0 h-[2px] transition-all duration-300 ${
+                              n <= step ? "w-full bg-gradient-to-r from-[#161513] to-[#c5a059]" : "w-0"
                             }`}
                           />
-                        ))}
-                      </div>
-                    </div>
-                    <div className="h-1 w-full bg-[#f1ece3] rounded-full overflow-hidden">
-                      <motion.div
-                        className="h-full bg-gradient-to-r from-[#161513] via-[#c5a059] to-[#d4af37]"
-                        initial={false}
-                        animate={{ width: `${(step / 3) * 100}%` }}
-                        transition={{ duration: 0.35, ease: "easeInOut" }}
-                      />
-                    </div>
-                  </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
 
-                  <div className="px-5 sm:px-8 pt-6 sm:pt-8 pb-2 sm:min-h-[360px]">
+                  <div className="px-4 sm:px-8 pt-6 sm:pt-8 pb-2 sm:min-h-[440px]">
                     <AnimatePresence mode="wait" custom={dir} initial={false}>
                       <motion.div
                         key={step}
@@ -510,79 +553,89 @@ export function DemandeLitClientView() {
                         exit={{ opacity: 0, x: dir * -24 }}
                         transition={{ duration: 0.22 }}
                       >
-                        <h2 className="text-xl sm:text-2xl font-bold tracking-tight leading-snug">{stepTitles[step - 1]}</h2>
-                        <p className="mt-1 text-xs text-[#161513]/50">{stepHints[step - 1]}</p>
+                        <p className={eyebrowCls}>
+                          {tr("Étape", "Step")} {step} / 3
+                        </p>
+                        <h2 className="mt-2 font-termina text-[15px] sm:text-[19px] uppercase leading-[1.3] tracking-[0.01em]">
+                          {STEPS[step - 1].title}
+                        </h2>
+                        <p className="mt-2 text-[13px] text-[#161513]/55 leading-relaxed">{STEPS[step - 1].hint}</p>
 
-                        {/* STEP 1 — SIZES */}
+                        {/* STEP 1 — SIZES (grouped) */}
                         {step === 1 && (
-                          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="group" aria-label={stepTitles[0]}>
-                            {BED_SIZES.map((b) => {
-                              const on = sizes.includes(b.id);
-                              return (
-                                <button
-                                  key={b.id}
-                                  type="button"
-                                  aria-pressed={on}
-                                  onClick={() => toggle(sizes, setSizes, b.id)}
-                                  className={`group flex items-center gap-3.5 rounded-2xl border px-4 py-3 text-left transition cursor-pointer ${
-                                    on
-                                      ? "border-[#161513] bg-[#161513] text-[#faf8f5] shadow-md"
-                                      : "border-[#e5dfd5] bg-white hover:border-[#161513]/40"
-                                  }`}
-                                >
-                                  <BedGlyph w={b.w} l={b.l} active={on} />
-                                  <span className="flex-1">
-                                    <span className="block text-[15px] font-semibold tracking-tight">{isEn ? b.labelEn : b.labelFr}</span>
-                                    <span className={`block text-[11px] ${on ? "text-[#faf8f5]/60" : "text-[#161513]/45"}`}>
-                                      {isEn ? b.hintEn : b.hintFr}
-                                    </span>
-                                  </span>
-                                  <span
-                                    className={`flex h-5 w-5 items-center justify-center rounded-full border transition ${
-                                      on ? "border-[#c5a059] bg-[#c5a059] text-[#161513]" : "border-[#d8d1c5]"
-                                    }`}
-                                  >
-                                    {on && <Check />}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                            <div
-                              className={`rounded-2xl border transition ${
-                                otherOn ? "border-[#161513] bg-[#faf8f5]" : "border-[#e5dfd5] bg-white hover:border-[#161513]/40"
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                aria-pressed={otherOn}
-                                onClick={() => setOtherOn((v) => !v)}
-                                className="flex w-full items-center gap-3.5 px-4 py-3 text-left cursor-pointer"
-                              >
-                                <span className="flex h-9 w-8 items-center justify-center text-lg text-[#161513]/40">+</span>
-                                <span className="flex-1">
-                                  <span className="block text-[15px] font-semibold tracking-tight">{tr("Autre", "Other")}</span>
-                                  <span className="block text-[11px] text-[#161513]/45">{tr("Dimension sur mesure", "Custom size")}</span>
-                                </span>
-                                <span
-                                  className={`flex h-5 w-5 items-center justify-center rounded-full border ${
-                                    otherOn ? "border-[#c5a059] bg-[#c5a059] text-[#161513]" : "border-[#d8d1c5]"
-                                  }`}
-                                >
-                                  {otherOn && <Check />}
-                                </span>
-                              </button>
-                              {otherOn && (
-                                <div className="px-4 pb-3.5">
-                                  <input
-                                    autoFocus
-                                    value={otherSize}
-                                    onChange={(e) => setOtherSize(e.target.value)}
-                                    placeholder={tr("Ex : 120 × 190 cm, lit rond…", "e.g. 120 × 190 cm, round bed…")}
-                                    className={inputCls}
-                                    maxLength={80}
-                                  />
+                          <div className="mt-6 space-y-6">
+                            {SIZE_GROUPS.map((g) => (
+                              <fieldset key={g.id}>
+                                <legend className="w-full flex items-baseline justify-between gap-3 mb-2.5">
+                                  <span className="text-[13px] font-semibold text-[#161513]">{isEn ? g.en : g.fr}</span>
+                                  <span className="text-[11px] text-[#161513]/40">{isEn ? g.subEn : g.subFr}</span>
+                                </legend>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-2.5">
+                                  {g.sizes.map((b) => {
+                                    const on = sizes.includes(b.id);
+                                    return (
+                                      <button
+                                        key={b.id}
+                                        type="button"
+                                        aria-pressed={on}
+                                        aria-label={sizeLabel(b)}
+                                        onClick={() => toggle(sizes, setSizes, b.id)}
+                                        className={`relative flex items-center gap-2.5 rounded-2xl border px-3 py-3 text-left transition cursor-pointer select-none ${
+                                          on
+                                            ? "border-[#161513] bg-[#161513] text-[#faf8f5] shadow-md"
+                                            : "border-[#e5dfd5] bg-white hover:border-[#161513]/40 active:scale-[0.98]"
+                                        }`}
+                                      >
+                                        <BedGlyph w={b.w} l={b.l} active={on} />
+                                        <span className="flex-1 min-w-0">
+                                          <span className="block text-[15px] font-semibold tabular-nums tracking-tight leading-none whitespace-nowrap">
+                                            {b.w} × {b.l}
+                                          </span>
+                                          <span className={`block mt-1 text-[10px] ${on ? "text-[#faf8f5]/55" : "text-[#161513]/40"}`}>cm</span>
+                                        </span>
+                                        <span
+                                          className={`absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full border transition ${
+                                            on ? "border-[#c5a059] bg-[#c5a059] text-[#161513]" : "border-[#d8d1c5]"
+                                          }`}
+                                        >
+                                          {on && <Check className="h-2.5 w-2.5" />}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
                                 </div>
-                              )}
+                              </fieldset>
+                            ))}
+
+                            {/* Mattress height — important for the fitted sheet pocket */}
+                            <div className="rounded-2xl border border-[#c5a059]/40 bg-[#c5a059]/[0.06] p-4 sm:p-5">
+                              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+                                <div className="flex-1">
+                                  <span className="block text-[13px] font-semibold text-[#161513]">
+                                    {tr("Hauteur de votre matelas", "Your mattress height")}
+                                    <span className="ml-1.5 font-normal text-[#161513]/45">{tr("(recommandé)", "(recommended)")}</span>
+                                  </span>
+                                  <span className="block mt-1 text-[11px] leading-relaxed text-[#161513]/55">
+                                    {tr(
+                                      "Mesurez l'épaisseur du matelas (surmatelas compris) pour un drap housse parfaitement ajusté.",
+                                      "Measure the mattress thickness (including topper) for a perfectly fitted sheet."
+                                    )}
+                                  </span>
+                                </div>
+                                <label className="relative block sm:w-36 shrink-0">
+                                  <span className="sr-only">{tr("Hauteur du matelas en cm", "Mattress height in cm")}</span>
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    value={height}
+                                    onChange={(e) => setHeight(e.target.value.replace(/[^\d]/g, "").slice(0, 2))}
+                                    placeholder={tr("ex : 25", "e.g. 25")}
+                                    className={`${inputCls} pr-12`}
+                                  />
+                                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#161513]/45">cm</span>
+                                </label>
+                              </div>
                             </div>
                           </div>
                         )}
@@ -590,8 +643,8 @@ export function DemandeLitClientView() {
                         {/* STEP 2 — PRODUCTS / QTY / USAGE */}
                         {step === 2 && (
                           <div className="mt-6 space-y-7">
-                            <div className="grid grid-cols-2 gap-2.5" role="group" aria-label={stepTitles[1]}>
-                              {PRODUCTS.map((p) => {
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="group" aria-label={STEPS[1].title}>
+                              {PRODUCTS.map((p, i) => {
                                 const on = products.includes(p.id);
                                 return (
                                   <button
@@ -599,16 +652,16 @@ export function DemandeLitClientView() {
                                     type="button"
                                     aria-pressed={on}
                                     onClick={() => toggle(products, setProducts, p.id)}
-                                    className={`relative rounded-2xl border px-3.5 py-3 text-left transition cursor-pointer ${
+                                    className={`relative rounded-2xl border px-4 py-3.5 text-left transition cursor-pointer select-none ${
                                       on ? "border-[#161513] bg-[#161513] text-[#faf8f5] shadow-md" : "border-[#e5dfd5] bg-white hover:border-[#161513]/40"
-                                    } ${p.id === "parure" ? "col-span-2" : ""}`}
+                                    } ${i === 0 ? "sm:col-span-2" : ""}`}
                                   >
-                                    <span className="block pr-6 text-sm font-semibold leading-tight">{isEn ? p.en : p.fr}</span>
+                                    <span className="block pr-7 text-sm font-semibold leading-tight">{isEn ? p.en : p.fr}</span>
                                     <span className={`block mt-0.5 text-[11px] ${on ? "text-[#faf8f5]/60" : "text-[#161513]/45"}`}>
                                       {isEn ? p.subEn : p.subFr}
                                     </span>
                                     <span
-                                      className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full border ${
+                                      className={`absolute right-3.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full border ${
                                         on ? "border-[#c5a059] bg-[#c5a059] text-[#161513]" : "border-[#d8d1c5]"
                                       }`}
                                     >
@@ -626,9 +679,9 @@ export function DemandeLitClientView() {
                                   <button
                                     type="button"
                                     onClick={() => setBeds((b) => Math.max(1, b - 1))}
-                                    className="h-10 w-10 rounded-lg text-lg hover:bg-[#f3eee5] disabled:opacity-30 cursor-pointer"
+                                    className="h-11 w-11 rounded-lg text-lg hover:bg-[#f3eee5] disabled:opacity-30 cursor-pointer"
                                     disabled={beds <= 1}
-                                    aria-label="-"
+                                    aria-label={tr("Retirer un lit", "Remove a bed")}
                                   >
                                     −
                                   </button>
@@ -638,9 +691,9 @@ export function DemandeLitClientView() {
                                   <button
                                     type="button"
                                     onClick={() => setBeds((b) => Math.min(20, b + 1))}
-                                    className="h-10 w-10 rounded-lg text-lg hover:bg-[#f3eee5] disabled:opacity-30 cursor-pointer"
+                                    className="h-11 w-11 rounded-lg text-lg hover:bg-[#f3eee5] disabled:opacity-30 cursor-pointer"
                                     disabled={beds >= 20}
-                                    aria-label="+"
+                                    aria-label={tr("Ajouter un lit", "Add a bed")}
                                   >
                                     +
                                   </button>
@@ -648,14 +701,14 @@ export function DemandeLitClientView() {
                               </div>
                               <div className="space-y-2">
                                 <span className={labelCls}>{tr("Pour", "For")}</span>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="grid grid-cols-2 gap-2">
                                   {USAGES.map((u) => (
                                     <button
                                       key={u.id}
                                       type="button"
                                       aria-pressed={usage === u.id}
                                       onClick={() => setUsage(u.id)}
-                                      className={`rounded-full border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                                      className={`rounded-xl border px-3 h-11 text-xs font-medium transition cursor-pointer ${
                                         usage === u.id
                                           ? "border-[#161513] bg-[#161513] text-[#faf8f5]"
                                           : "border-[#e5dfd5] bg-white hover:border-[#161513]/40"
@@ -673,16 +726,30 @@ export function DemandeLitClientView() {
                         {/* STEP 3 — CONTACT */}
                         {step === 3 && (
                           <div className="mt-6 space-y-4">
-                            {/* Recap chips */}
-                            <div className="flex flex-wrap gap-1.5">
-                              {[...sizeLabels, ...productLabels.map((p) => p), `${beds} ${tr(beds > 1 ? "lits" : "lit", beds > 1 ? "beds" : "bed")}`].map((c) => (
-                                <span key={c} className="rounded-full bg-[#f3eee5] px-3 py-1 text-[11px] text-[#161513]/70">
-                                  {c}
-                                </span>
-                              ))}
-                              <button type="button" onClick={() => go(1)} className="px-2 py-1 text-[11px] underline underline-offset-4 text-[#161513]/50 hover:text-[#161513] cursor-pointer">
-                                {tr("Modifier", "Edit")}
-                              </button>
+                            {/* Recap */}
+                            <div className="rounded-2xl bg-[#f8f6f0] border border-[#efe9df] p-3.5 sm:p-4">
+                              <div className="flex items-center justify-between gap-3 mb-2">
+                                <span className={labelCls}>{tr("Votre sélection", "Your selection")}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => go(1)}
+                                  className="text-[11px] underline underline-offset-4 text-[#161513]/55 hover:text-[#161513] cursor-pointer"
+                                >
+                                  {tr("Modifier", "Edit")}
+                                </button>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {[
+                                  ...sizeLabels,
+                                  ...(heightClean ? [`H. ${heightClean} cm`] : []),
+                                  ...productLabels,
+                                  `${beds} ${tr(beds > 1 ? "lits" : "lit", beds > 1 ? "beds" : "bed")}`,
+                                ].map((c) => (
+                                  <span key={c} className="rounded-full bg-white border border-[#e5dfd5] px-3 py-1 text-[11px] text-[#161513]/75">
+                                    {c}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
 
                             <div className="grid sm:grid-cols-2 gap-4">
@@ -742,7 +809,7 @@ export function DemandeLitClientView() {
                                   rows={3}
                                   value={message}
                                   onChange={(e) => setMessage(e.target.value)}
-                                  placeholder={tr("Couleur, matière (satin, percale, lin), budget…", "Colour, fabric (sateen, percale, linen), budget…")}
+                                  placeholder={tr("Couleur, matière, budget…", "Colour, fabric, budget…")}
                                   className={`${inputCls} resize-none`}
                                   maxLength={1000}
                                 />
@@ -783,7 +850,7 @@ export function DemandeLitClientView() {
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="px-5 sm:px-8"
+                        className="px-4 sm:px-8"
                       >
                         <div role="alert" className="mt-2 rounded-xl border border-[#b4532a]/25 bg-[#b4532a]/5 px-4 py-3 text-xs text-[#8a3b1c] flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span>{error}</span>
@@ -798,7 +865,7 @@ export function DemandeLitClientView() {
                   </AnimatePresence>
 
                   {/* Actions */}
-                  <div className="px-5 sm:px-8 py-5 sm:py-6 mt-4 border-t border-[#efe9df] bg-[#fcfbf8] flex items-center gap-3">
+                  <div className="px-4 sm:px-8 py-4 sm:py-6 mt-4 border-t border-[#efe9df] bg-[#fcfbf8] flex items-center gap-3">
                     {step > 1 && (
                       <button
                         type="button"
@@ -810,10 +877,17 @@ export function DemandeLitClientView() {
                         <span className="hidden sm:inline">← {tr("Retour", "Back")}</span>
                       </button>
                     )}
+                    {step === 1 && (
+                      <span className="hidden sm:block text-[11px] text-[#161513]/50 whitespace-nowrap">
+                        {sizes.length
+                          ? `${sizes.length} ${tr(sizes.length > 1 ? "dimensions" : "dimension", sizes.length > 1 ? "sizes" : "size")}`
+                          : tr("Aucune sélection", "Nothing selected")}
+                      </span>
+                    )}
                     <button
                       type="submit"
                       disabled={status === "sending"}
-                      className={`h-12 flex-1 rounded-full text-xs font-bold uppercase tracking-[0.15em] transition shadow-md hover:scale-[1.01] disabled:opacity-60 disabled:hover:scale-100 cursor-pointer ${
+                      className={`h-12 flex-1 rounded-full font-termina text-[10px] sm:text-[11px] uppercase tracking-[0.2em] transition shadow-md hover:scale-[1.01] disabled:opacity-60 disabled:hover:scale-100 cursor-pointer ${
                         step === 3
                           ? "bg-gradient-to-r from-[#161513] to-[#2b2925] text-[#d4af37] hover:text-white"
                           : "bg-[#161513] text-[#faf8f5] hover:bg-black"
@@ -822,7 +896,7 @@ export function DemandeLitClientView() {
                       {status === "sending" ? (
                         <span className="inline-flex items-center gap-2">
                           <span className="h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                          {tr("Envoi…", "Sending…")}
+                          <span className="font-sans font-semibold normal-case tracking-normal text-xs">{tr("Envoi en cours…", "Sending…")}</span>
                         </span>
                       ) : step < 3 ? (
                         tr("Continuer", "Continue")
@@ -854,19 +928,17 @@ export function DemandeLitClientView() {
         {/* DETAILS GALLERY                                               */}
         {/* ============================================================ */}
         <section className="mt-14 sm:mt-20" aria-labelledby="details-title">
-          <div className="flex items-end justify-between gap-4 mb-5 sm:mb-7">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 md:gap-6 mb-5 sm:mb-7">
             <div>
-              <p className="font-termina text-[10px] uppercase tracking-[0.25em] text-[#c5a059]">
-                {tr("Dans le détail", "In detail")}
-              </p>
-              <h2 id="details-title" className="mt-2 text-xl sm:text-3xl font-extrabold uppercase tracking-[-0.01em]">
+              <p className={eyebrowCls}>{tr("Dans le détail", "In detail")}</p>
+              <h2 id="details-title" className="mt-2 font-termina text-lg sm:text-2xl uppercase leading-tight">
                 {tr("La douceur se voit", "Softness you can see")}
               </h2>
             </div>
-            <p className="hidden md:block max-w-sm text-sm text-[#161513]/60 font-light leading-relaxed">
+            <p className="max-w-sm text-sm text-[#161513]/60 font-light leading-relaxed">
               {tr(
-                "Taies, housse de couette et drap housse coordonnés, pensés pour habiller votre lit à la bonne dimension.",
-                "Coordinated pillowcases, duvet cover and fitted sheet, made to dress your bed at the right size."
+                "Drap housse, housse de couette et taies coordonnés, pensés pour habiller votre lit à la bonne dimension.",
+                "Coordinated fitted sheet, duvet cover and pillowcases, made to dress your bed at the right size."
               )}
             </p>
           </div>
@@ -888,7 +960,7 @@ export function DemandeLitClientView() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#161513]/60 via-transparent to-transparent" />
                 <figcaption className="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-[#faf8f5]">
                   <span className="block text-sm font-semibold">{isEn ? d.en : d.fr}</span>
-                  <span className="block mt-0.5 text-[11px] text-[#faf8f5]/75">{isEn ? d.subEn : d.subFr}</span>
+                  <span className="block mt-1 text-[11px] text-[#faf8f5]/75">{isEn ? d.subEn : d.subFr}</span>
                 </figcaption>
               </figure>
             ))}
@@ -898,9 +970,13 @@ export function DemandeLitClientView() {
             <button
               type="button"
               onClick={scrollToCard}
-              className="px-8 h-12 rounded-full bg-[#161513] text-[#faf8f5] hover:bg-black text-xs font-bold uppercase tracking-[0.15em] transition shadow-md hover:scale-[1.01] cursor-pointer"
+              className="px-8 h-12 rounded-full bg-[#161513] text-[#faf8f5] hover:bg-black font-termina text-[10px] uppercase tracking-[0.2em] transition shadow-md hover:scale-[1.01] cursor-pointer"
             >
-              {status === "sent" ? tr("Demande envoyée ✓", "Request sent ✓") : tr("Choisir ma dimension", "Choose my size")}
+              {status === "sent" ? (
+                <span className="font-sans font-semibold normal-case tracking-normal text-xs">{tr("Demande envoyée ✓", "Request sent ✓")}</span>
+              ) : (
+                tr("Choisir ma dimension", "Choose my size")
+              )}
             </button>
           </div>
         </section>

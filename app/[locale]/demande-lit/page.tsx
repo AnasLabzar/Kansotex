@@ -14,10 +14,10 @@ export async function generateMetadata({
     ...buildCanonicalMetadata({
       locale,
       path: "/demande-lit",
-      title: isEn ? "Bed Linen Request — Choose Your Bed Size" : "Demande Linge de Lit — Choisissez votre dimension",
+      title: isEn ? "Fitted Sheet Request — Choose Your Bed Size" : "Drap Housse sur Mesure — Choisissez votre dimension",
       description: isEn
-        ? "Tell us your bed size (90, 140, 160, 180, 200 cm) and get a tailored bed linen proposal from Kansotex Marrakech within 24h."
-        : "Indiquez la dimension de votre lit (90, 140, 160, 180, 200 cm) et recevez une proposition de linge de lit Kansotex sous 24h.",
+        ? "14 sizes from 80×190 to 200×220 cm. Choose your bed size and get a Kansotex proposal within 24h."
+        : "14 dimensions de 80×190 à 200×220 cm. Choisissez la dimension de votre lit et recevez une proposition Kansotex sous 24h.",
       image: "/demande-lit/lit-principale.jpg",
       category: "home",
     }),
