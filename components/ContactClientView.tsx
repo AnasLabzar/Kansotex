@@ -9,6 +9,7 @@ import { useCurrency, CurrencyCode } from "@/lib/CurrencyContext";
 import { NavbarRightActions } from "@/components/NavbarRightActions";
 import { LuxuryMenuOverlay } from "@/components/LuxuryMenuOverlay";
 import { CaptchaShield } from "@/components/CaptchaShield";
+import { trackMetaLead } from "@/lib/metaPixel";
 
 export function ContactClientView() {
   const pathname = usePathname();
@@ -74,6 +75,7 @@ export function ContactClientView() {
 
       if (res.ok && data.success) {
         setSent(true);
+        trackMetaLead({ content_name: "Contact", content_category: formData.subject || undefined });
       } else {
         alert(data.error || (isEn ? "An error occurred while sending. Please try again." : "Une erreur s'est produite lors de l'envoi. Veuillez réessayer."));
       }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { removeAccents } from "@/lib/text";
+import { trackMetaSubscribe } from "@/lib/metaPixel";
 
 export function NewsletterForm() {
   const [email, setEmail] = useState("");
@@ -28,6 +29,7 @@ export function NewsletterForm() {
 
       if (res.ok) {
         setStatus("success");
+        trackMetaSubscribe();
         setEmail("");
       } else {
         setStatus("error");

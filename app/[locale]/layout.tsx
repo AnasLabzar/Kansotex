@@ -13,6 +13,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
+import { MetaPixel } from "@/components/MetaPixel";
 import { MobileAppBottomNav } from "@/components/MobileAppBottomNav";
 
 export const dynamic = 'force-dynamic';
@@ -371,6 +372,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-cream text-ink pb-20 md:pb-0">
         <GoogleAnalytics />
+        <MetaPixel />
         <NextIntlClientProvider messages={messages}>
           <SessionProvider session={session}>
           <CurrencyProvider>

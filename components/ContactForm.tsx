@@ -4,6 +4,7 @@ import { useState } from "react";
 import { brand } from "@/lib/content";
 import { useTranslations } from "next-intl";
 import { CaptchaShield } from "@/components/CaptchaShield";
+import { trackMetaLead } from "@/lib/metaPixel";
 
 export function ContactForm() {
   const [sent, setSent] = useState(false);
@@ -38,6 +39,7 @@ export function ContactForm() {
 
       if (res.ok) {
         setSent(true);
+        trackMetaLead({ content_name: "Contact" });
       } else {
         alert("Une erreur s'est produite lors de l'envoi.");
       }

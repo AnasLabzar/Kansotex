@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { NavbarRightActions } from "@/components/NavbarRightActions";
 import { LuxuryMenuOverlay } from "@/components/LuxuryMenuOverlay";
 import { CaptchaShield } from "@/components/CaptchaShield";
+import { trackMetaLead } from "@/lib/metaPixel";
 
 // =============================================================================
 // BESPOKE LUXURY ARCHITECTURAL SVG ICONS (NO EMOJIS)
@@ -463,6 +464,11 @@ export function DevisClientView() {
       if (res.ok) {
         setQuoteReference(generatedRef);
         setSent(true);
+        trackMetaLead({
+          content_name: "Demande de devis",
+          content_category: activeProfileObj?.titleFr,
+          eventId: generatedRef,
+        });
         window.scrollTo({ top: 120, behavior: "smooth" });
       } else {
         const data = await res.json().catch(() => ({}));
