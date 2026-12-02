@@ -66,6 +66,8 @@ export function AdminLoginView() {
   const [welcome, setWelcome] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hello, setHello] = useState("Bonjour");
+  const [mode, setMode] = useState<"login" | "forgot" | "sent">("login");
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -75,6 +77,11 @@ export function AdminLoginView() {
         // storage blocked
       }
       setHello(greeting());
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("forgot") === "1") setMode("forgot");
+      if (q.get("reset") === "ok") {
+        setNotice("Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.");
+      }
     });
   }, []);
 
@@ -101,6 +108,26 @@ export function AdminLoginView() {
       }
       setError(data.error || "Identifiants invalides.");
       setPassword("");
+    } catch {
+      setError("Connexion au serveur impossible.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/password/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), locale: window.location.pathname.split("/")[1] }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) setMode("sent");
+      else setError(data.error || "Envoi impossible. Réessayez.");
     } catch {
       setError("Connexion au serveur impossible.");
     } finally {
@@ -170,6 +197,66 @@ export function AdminLoginView() {
                     <motion.div className="h-full bg-[#c5a059]" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 1, ease: "easeInOut" }} />
                   </div>
                 </motion.div>
+              ) : mode === "sent" ? (
+                <motion.div key="sent" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-5">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">Email envoyé</p>
+                    <h1 className="mt-1 font-termina text-[19px] uppercase leading-tight">Vérifiez votre boîte</h1>
+                    <p className="mt-2 text-[13px] leading-relaxed text-[#161513]/70">
+                      Si un compte administrateur correspond à <strong>{email}</strong>, un lien de réinitialisation valable 30 minutes vient d&apos;être envoyé.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setMode("login");
+                    }}
+                    className="h-12 w-full rounded-full bg-[#161513] font-termina text-[10px] uppercase tracking-[0.22em] text-[#faf8f5] transition hover:bg-black cursor-pointer"
+                  >
+                    Retour à la connexion
+                  </button>
+                </motion.div>
+              ) : mode === "forgot" ? (
+                <motion.form key="forgot" onSubmit={handleForgot} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-5">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">Récupération</p>
+                    <h1 className="mt-1 font-termina text-[19px] uppercase leading-tight">Mot de passe oublié</h1>
+                    <p className="mt-2 text-[13px] text-[#161513]/60">
+                      Saisissez votre email administrateur pour recevoir un lien sécurisé.
+                    </p>
+                  </div>
+
+                  <label className="block space-y-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#161513]/55">Email</span>
+                    <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
+                  </label>
+
+                  {error && (
+                    <p role="alert" className="rounded-xl border border-[#b4532a]/25 bg-[#b4532a]/5 px-3 py-2 text-xs text-[#8a3b1c]">
+                      {error}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="h-12 w-full rounded-full bg-[#161513] font-termina text-[10px] uppercase tracking-[0.22em] text-[#faf8f5] transition hover:bg-black disabled:opacity-70 cursor-pointer"
+                  >
+                    {isLoading ? "Envoi…" : "Envoyer le lien"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setMode("login");
+                    }}
+                    className="w-full text-center text-xs font-medium text-[#161513]/55 hover:text-[#161513] cursor-pointer"
+                  >
+                    Retour à la connexion
+                  </button>
+                </motion.form>
               ) : (
                 <motion.form key="form" onSubmit={handleLogin} exit={{ opacity: 0, y: -8 }} className="space-y-5">
                   <div>
@@ -178,6 +265,12 @@ export function AdminLoginView() {
                     <p className="mt-2 text-[13px] text-[#161513]/55">Espace réservé à la direction Kansotex.</p>
                   </div>
 
+                  {notice && (
+                    <p className="rounded-xl border border-[#2f7a45]/25 bg-[#edf5ef] px-3 py-2.5 text-xs text-[#235334]">
+                      {notice}
+                    </p>
+                  )}
+
                   <label className="block space-y-1.5">
                     <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#161513]/55">Email</span>
                     <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
@@ -185,8 +278,21 @@ export function AdminLoginView() {
 
                   <label className="block space-y-1.5">
                     <span className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.18em] text-[#161513]/55">
-                      Mot de passe
-                      {capsLock && <span className="normal-case tracking-normal text-[#a3402a]">Majuscules activées</span>}
+                      <span>Mot de passe</span>
+                      <span className="flex items-center gap-3">
+                        {capsLock && <span className="normal-case tracking-normal text-[#a3402a]">Majuscules</span>}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setError(null);
+                            setNotice(null);
+                            setMode("forgot");
+                          }}
+                          className="normal-case tracking-normal font-medium text-[#9c7a38] hover:text-[#161513] cursor-pointer"
+                        >
+                          Oublié ?
+                        </button>
+                      </span>
                     </span>
                     <span className="relative block">
                       <input

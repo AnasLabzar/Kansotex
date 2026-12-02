@@ -1,7 +1,11 @@
+import React from "react";
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
 import { verifyPassword, hashPassword, needsRehash, passwordProblem } from "@/lib/crypto-auth";
 import { getSession, loginAsAdmin, clearSession } from "@/lib/session";
+import { sendEmail } from "@/lib/mailer";
+import { requestContext } from "@/lib/passwordReset";
+import PasswordChangedEmail from "@/emails/PasswordChangedEmail";
 
 const slowDown = () => new Promise((r) => setTimeout(r, 700));
 
@@ -14,7 +18,7 @@ export async function GET() {
       return NextResponse.json({ authenticated: false });
     }
     return NextResponse.json({ authenticated: true, user: session });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Admin auth check error:", error);
     return NextResponse.json({ authenticated: false }, { status: 500 });
   }
@@ -44,6 +48,19 @@ export async function POST(req: Request) {
       const problem = passwordProblem(String(newPassword || ""));
       if (problem) return NextResponse.json({ success: false, error: problem }, { status: 400 });
       await db.orm.public.User.where({ email: session.email }).update({ passwordHash: hashPassword(String(newPassword)) });
+      const ctx = requestContext(req);
+      const mail = sendEmail({
+        to: session.email,
+        subject: "Votre mot de passe Kansotex a été modifié",
+        react: React.createElement(PasswordChangedEmail, {
+          name: admin.firstName || null,
+          changedAt: ctx.at,
+          ip: ctx.ip,
+          location: ctx.location,
+          device: ctx.device,
+        }),
+      }).catch(() => undefined);
+      await Promise.race([mail, new Promise((r) => setTimeout(r, 4000))]);
       return NextResponse.json({ success: true, message: "Mot de passe mis à jour." });
     }
 
@@ -109,7 +126,7 @@ export async function POST(req: Request) {
         isVerifiedPro: user.isVerifiedPro,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Admin auth error:", error);
     return NextResponse.json(
       { success: false, error: "Erreur interne" },

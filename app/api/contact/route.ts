@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sendEmail } from "@/lib/mailer";
 import ContactEmail from "@/emails/ContactEmail";
+import ContactConfirmationEmail from "@/emails/ContactConfirmationEmail";
 import { verifyAntiBotProtection } from "@/lib/antispam";
 import React from "react";
 import { saveLead, consentedVisitorId } from "@/lib/tracking";
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
       visitorId: consentedVisitorId(req),
     });
 
-    const result = await sendEmail({
+    const teamMailPromise = sendEmail({
       to: destination,
       replyTo: email, // So Kansotex can click 'Reply' and reply directly to the customer
       subject: `[Contact Kansotex] ${subject || "Nouveau message"} - ${name}`,
@@ -71,6 +72,20 @@ export async function POST(req: Request) {
         message: finalMessage,
       }),
     });
+
+    const clientMailPromise = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))
+      ? sendEmail({
+          to: email,
+          subject: "Kansotex — Merci pour votre message",
+          react: React.createElement(ContactConfirmationEmail, {
+            name,
+            subject,
+            message: finalMessage,
+          }),
+        }).catch((err) => console.error("[contact] client confirmation failed:", err))
+      : Promise.resolve();
+
+    const [result] = await Promise.all([teamMailPromise, clientMailPromise]);
 
     if (!result.success) {
       return NextResponse.json(

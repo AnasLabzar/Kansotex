@@ -4,56 +4,15 @@ import crypto from "crypto";
 import { db } from "@/prisma/db";
 import { sendEmail } from "@/lib/mailer";
 import { clientIp, clip, consentedVisitorId, rateLimited } from "@/lib/tracking";
+import OrderNotificationEmail from "@/emails/OrderNotificationEmail";
+import OrderConfirmationEmail from "@/emails/OrderConfirmationEmail";
+import type { OrderEmailData } from "@/emails/order-shared";
 
 export const dynamic = "force-dynamic";
 
 type Item = { id?: string; name?: string; quantity?: number; price?: number; color?: string; isFabric?: boolean };
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : 0);
-
-function orderEmail(o: {
-  reference: string;
-  name: string;
-  email: string | null;
-  phone: string | null;
-  city: string | null;
-  country: string | null;
-  address: string | null;
-  payment: string;
-  shipping: string | null;
-  items: Item[];
-  total: number;
-}) {
-  const h = React.createElement;
-  const cell = { padding: "6px 10px", borderBottom: "1px solid #eee", fontSize: "14px" };
-  return h(
-    "div",
-    { style: { fontFamily: "Arial, sans-serif", color: "#161513" } },
-    h("h2", null, `Nouvelle commande ${o.reference}`),
-    h(
-      "p",
-      null,
-      `${o.name} · ${o.phone || "—"} · ${o.email || "—"}`,
-      h("br"),
-      `${o.address || ""} ${o.city || ""} ${o.country || ""}`,
-      h("br"),
-      `Paiement : ${o.payment} · Livraison : ${o.shipping || "—"}`
-    ),
-    h(
-      "table",
-      { style: { borderCollapse: "collapse", width: "100%" } },
-      h(
-        "tbody",
-        null,
-        ...o.items.map((it, i) =>
-          h("tr", { key: i }, h("td", { style: cell }, `${it.quantity ?? 1} × ${it.name ?? "Article"}${it.color ? ` (${it.color})` : ""}`), h("td", { style: { ...cell, textAlign: "right" } }, `${num(it.price)} €`))
-        ),
-        h("tr", null, h("td", { style: { ...cell, fontWeight: "bold" } }, "Total"), h("td", { style: { ...cell, textAlign: "right", fontWeight: "bold" } }, `${o.total} €`))
-      )
-    ),
-    h("p", { style: { color: "#888", fontSize: "12px" } }, "Montants déclarés par le panier du site — à vérifier avant confirmation.")
-  );
-}
 
 export async function POST(req: Request) {
   try {
@@ -148,28 +107,48 @@ export async function POST(req: Request) {
     // Always keep a trace in the logs (recovery if the database is unreachable)
     console.log("New Kansotex Order Placed:", JSON.stringify({ ...record, saved }));
 
-    // Notify the shop (never blocks the customer)
+    // Notify the shop and send client confirmation (never blocks checkout response)
     const dest = process.env.EMAIL_ORDERS_DEST || process.env.EMAIL_DEVIS_DEST || "m.anaslabzar@gmail.com";
-    // Awaited (with a cap) so the serverless function does not stop before the email leaves
-    const mail = sendEmail({
-      to: dest,
-      replyTo: record.email || undefined,
-      subject: `[Commande ${reference}] ${record.firstName} ${record.lastName} — ${record.total} €`,
-      react: orderEmail({
-        reference,
-        name: `${record.firstName} ${record.lastName}`.trim(),
-        email: record.email,
-        phone: record.phone,
-        city: record.city,
-        country: record.country,
-        address: record.address,
-        payment: record.paymentMethod,
-        shipping: record.shippingMethod,
-        items: cleanItems,
-        total: record.total,
-      }),
-    }).catch((e) => console.error("[orders] email failed:", e));
-    await Promise.race([mail, new Promise((r) => setTimeout(r, 5000))]);
+    const emailData: OrderEmailData = {
+      reference,
+      firstName: record.firstName,
+      lastName: record.lastName,
+      email: record.email,
+      phone: record.phone,
+      company: record.company,
+      iceNumber: record.iceNumber,
+      address: record.address,
+      apartment: record.apartment,
+      city: record.city,
+      country: record.country,
+      shippingMethod: record.shippingMethod,
+      paymentMethod: record.paymentMethod,
+      notes: record.notes,
+      items: cleanItems,
+      subtotal: record.subtotal,
+      discount: record.discount,
+      shippingCost: record.shippingCost,
+      total: record.total,
+      currency: record.currency,
+    };
+    const mails: Promise<unknown>[] = [
+      sendEmail({
+        to: dest,
+        replyTo: record.email || undefined,
+        subject: `[Commande ${reference}] ${record.firstName} ${record.lastName} — ${record.total} €`,
+        react: React.createElement(OrderNotificationEmail, { order: emailData, source }),
+      }).catch((e) => console.error("[orders] team email failed:", e)),
+    ];
+    if (record.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.email)) {
+      mails.push(
+        sendEmail({
+          to: record.email,
+          subject: `Kansotex — Confirmation de votre commande ${reference}`,
+          react: React.createElement(OrderConfirmationEmail, { order: emailData }),
+        }).catch((e) => console.error("[orders] client email failed:", e))
+      );
+    }
+    await Promise.race([Promise.allSettled(mails), new Promise((r) => setTimeout(r, 6000))]);
 
     return NextResponse.json({
       success: true,

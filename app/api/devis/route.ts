@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sendEmail } from "@/lib/mailer";
-import DevisEmail from "@/emails/DevisEmail";
+import DevisEmail, { type CartItem } from "@/emails/DevisEmail";
+import DevisConfirmationEmail from "@/emails/DevisConfirmationEmail";
 import { verifyAntiBotProtection } from "@/lib/antispam";
 import React from "react";
 import { saveLead, consentedVisitorId } from "@/lib/tracking";
@@ -84,7 +85,19 @@ export async function POST(req: Request) {
       visitorId: consentedVisitorId(req),
     });
 
-    const result = await sendEmail({
+    const resolvedItems: CartItem[] = hasItems
+      ? items.map((i: CartItem) => ({
+          ...i,
+          image:
+            typeof i.image === "string" && /^(https?:)?\//.test(i.image)
+              ? i.image.startsWith("/") && !i.image.startsWith("//")
+                ? `https://www.kansotex.com${i.image}`
+                : i.image
+              : undefined,
+        }))
+      : [];
+
+    const teamMailPromise = sendEmail({
       to: destination,
       replyTo: email,
       subject: `${subjectPrefix} ${subjectTitle} - Kansotex`,
@@ -100,9 +113,28 @@ export async function POST(req: Request) {
         samples,
         city,
         message,
-        items: hasItems ? items : [],
+        items: resolvedItems,
       }),
     });
+
+    const clientMailPromise = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))
+      ? sendEmail({
+          to: email,
+          subject: "Kansotex — Votre demande de devis est bien enregistrée",
+          react: React.createElement(DevisConfirmationEmail, {
+            name,
+            company,
+            clientProfile,
+            services,
+            meterage,
+            timeline,
+            city,
+            items: resolvedItems,
+          }),
+        }).catch((err) => console.error("[devis] client confirmation failed:", err))
+      : Promise.resolve();
+
+    const [result] = await Promise.all([teamMailPromise, clientMailPromise]);
 
     if (!result.success) {
       return NextResponse.json(

@@ -190,11 +190,14 @@ export function OrderDrawer({
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notify, setNotify] = useState(true);
+  const [sentInfo, setSentInfo] = useState<string | null>(null);
 
   useEffect(() => {
     queueMicrotask(() => {
       setNotes(order?.adminNotes || "");
       setError(null);
+      setSentInfo(null);
     });
   }, [order]);
 
@@ -204,10 +207,11 @@ export function OrderDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const patch = async (body: { status?: string; adminNotes?: string }, label: string) => {
+  const patch = async (body: { status?: string; adminNotes?: string; notify?: boolean }, label: string) => {
     if (!order) return;
     setSaving(label);
     setError(null);
+    setSentInfo(null);
     try {
       const res = await fetch("/api/admin/orders", {
         method: "PATCH",
@@ -216,7 +220,10 @@ export function OrderDrawer({
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Erreur");
-      onUpdated({ ...order, ...body, updatedAt: new Date().toISOString() } as Order);
+      if (json.emailed) setSentInfo(`Email de suivi envoyé à ${order.email}`);
+      const { notify: _n, ...changes } = body;
+      void _n;
+      onUpdated({ ...order, ...changes, updatedAt: new Date().toISOString() } as Order);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -277,7 +284,7 @@ export function OrderDrawer({
                       key={key}
                       type="button"
                       disabled={!!saving}
-                      onClick={() => key !== order.status && patch({ status: key }, key)}
+                      onClick={() => key !== order.status && patch({ status: key, notify: notify && !!order.email }, key)}
                       className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-[11px] font-semibold transition cursor-pointer ${
                         order.status === key ? "border-[#161513] bg-[#161513] text-[#faf8f5]" : "border-[#e5dfd5] bg-white hover:border-[#161513]/40"
                       }`}
@@ -287,6 +294,22 @@ export function OrderDrawer({
                     </button>
                   ))}
                 </div>
+                {order.email && (
+                  <label className="mt-3 flex items-center gap-2 text-[11px] text-[#161513]/70 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={notify}
+                      onChange={(e) => setNotify(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-[#d6cfc2] accent-[#161513]"
+                    />
+                    Notifier le client par email ({order.email})
+                  </label>
+                )}
+                {sentInfo && (
+                  <p className="mt-2 rounded-lg bg-[#edf5ef] px-2.5 py-1.5 text-[11px] text-[#235334]">
+                    {sentInfo}
+                  </p>
+                )}
               </section>
 
               <section className="overflow-hidden rounded-2xl border border-[#e5dfd5] bg-white">
