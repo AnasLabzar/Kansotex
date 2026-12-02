@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'46a9e6297bcbeb79c7f117b109c763ff0fee6cd5babad60068040745ff449cc8'>;
+  StorageHashBase<'e8480df164194b43732f988b6830af18771a9a45cb7b47ea8cd05b5a20ee02d1'>;
 export type ExecutionHash =
-  ExecutionHashBase<'eb1153944aaa6b1342994e39386e198deab1016ba34dbde1a061f666d36e1fd7'>;
+  ExecutionHashBase<'a85caee911eb47e80876c0c1efed49f5ee42a6463c934a98ba055d5d18e89e92'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -348,6 +348,38 @@ export type FieldOutputTypes = {
       readonly status: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED';
       readonly userId: CodecTypes['pg/text@1']['output'];
     };
+    readonly ShopOrder: {
+      readonly address: CodecTypes['pg/text@1']['output'] | null;
+      readonly adminNotes: CodecTypes['pg/text@1']['output'] | null;
+      readonly apartment: CodecTypes['pg/text@1']['output'] | null;
+      readonly campaign: CodecTypes['pg/text@1']['output'] | null;
+      readonly city: CodecTypes['pg/text@1']['output'] | null;
+      readonly company: CodecTypes['pg/text@1']['output'] | null;
+      readonly country: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly currency: CodecTypes['pg/text@1']['output'];
+      readonly customerType: CodecTypes['pg/text@1']['output'];
+      readonly discount: CodecTypes['pg/float8@1']['output'];
+      readonly email: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstName: CodecTypes['pg/text@1']['output'];
+      readonly iceNumber: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly items: CodecTypes['pg/text@1']['output'];
+      readonly itemsCount: CodecTypes['pg/int4@1']['output'];
+      readonly lastName: CodecTypes['pg/text@1']['output'];
+      readonly notes: CodecTypes['pg/text@1']['output'] | null;
+      readonly paymentMethod: CodecTypes['pg/text@1']['output'];
+      readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly reference: CodecTypes['pg/text@1']['output'];
+      readonly shippingCost: CodecTypes['pg/float8@1']['output'];
+      readonly shippingMethod: CodecTypes['pg/text@1']['output'] | null;
+      readonly source: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: 'NEW' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+      readonly subtotal: CodecTypes['pg/float8@1']['output'];
+      readonly total: CodecTypes['pg/float8@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly visitorId: CodecTypes['pg/text@1']['output'] | null;
+    };
     readonly TrackEvent: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly data: CodecTypes['pg/text@1']['output'] | null;
@@ -383,10 +415,13 @@ export type FieldOutputTypes = {
     };
     readonly Visitor: {
       readonly browser: CodecTypes['pg/text@1']['output'] | null;
+      readonly browserVersion: CodecTypes['pg/text@1']['output'] | null;
       readonly city: CodecTypes['pg/text@1']['output'] | null;
+      readonly connection: CodecTypes['pg/text@1']['output'] | null;
       readonly country: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly device: CodecTypes['pg/text@1']['output'] | null;
+      readonly deviceModel: CodecTypes['pg/text@1']['output'] | null;
       readonly email: CodecTypes['pg/text@1']['output'] | null;
       readonly firstCampaign: CodecTypes['pg/text@1']['output'] | null;
       readonly firstContent: CodecTypes['pg/text@1']['output'] | null;
@@ -394,17 +429,26 @@ export type FieldOutputTypes = {
       readonly firstReferrer: CodecTypes['pg/text@1']['output'] | null;
       readonly firstSource: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly ip: CodecTypes['pg/text@1']['output'] | null;
       readonly landingPage: CodecTypes['pg/text@1']['output'] | null;
       readonly language: CodecTypes['pg/text@1']['output'] | null;
       readonly lastCampaign: CodecTypes['pg/text@1']['output'] | null;
       readonly lastSeenAt: CodecTypes['pg/text@1']['output'];
       readonly lastSource: CodecTypes['pg/text@1']['output'] | null;
+      readonly latitude: CodecTypes['pg/float8@1']['output'] | null;
       readonly leadCount: CodecTypes['pg/int4@1']['output'];
+      readonly longitude: CodecTypes['pg/float8@1']['output'] | null;
       readonly name: CodecTypes['pg/text@1']['output'] | null;
       readonly os: CodecTypes['pg/text@1']['output'] | null;
+      readonly osVersion: CodecTypes['pg/text@1']['output'] | null;
       readonly pageViews: CodecTypes['pg/int4@1']['output'];
       readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly postalCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly region: CodecTypes['pg/text@1']['output'] | null;
+      readonly screen: CodecTypes['pg/text@1']['output'] | null;
       readonly sessions: CodecTypes['pg/int4@1']['output'];
+      readonly timezone: CodecTypes['pg/text@1']['output'] | null;
+      readonly userAgent: CodecTypes['pg/text@1']['output'] | null;
     };
   };
 };
@@ -508,6 +552,38 @@ export type FieldInputTypes = {
       readonly status: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED';
       readonly userId: CodecTypes['pg/text@1']['input'];
     };
+    readonly ShopOrder: {
+      readonly address: CodecTypes['pg/text@1']['input'] | null;
+      readonly adminNotes: CodecTypes['pg/text@1']['input'] | null;
+      readonly apartment: CodecTypes['pg/text@1']['input'] | null;
+      readonly campaign: CodecTypes['pg/text@1']['input'] | null;
+      readonly city: CodecTypes['pg/text@1']['input'] | null;
+      readonly company: CodecTypes['pg/text@1']['input'] | null;
+      readonly country: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly currency: CodecTypes['pg/text@1']['input'];
+      readonly customerType: CodecTypes['pg/text@1']['input'];
+      readonly discount: CodecTypes['pg/float8@1']['input'];
+      readonly email: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstName: CodecTypes['pg/text@1']['input'];
+      readonly iceNumber: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly items: CodecTypes['pg/text@1']['input'];
+      readonly itemsCount: CodecTypes['pg/int4@1']['input'];
+      readonly lastName: CodecTypes['pg/text@1']['input'];
+      readonly notes: CodecTypes['pg/text@1']['input'] | null;
+      readonly paymentMethod: CodecTypes['pg/text@1']['input'];
+      readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly reference: CodecTypes['pg/text@1']['input'];
+      readonly shippingCost: CodecTypes['pg/float8@1']['input'];
+      readonly shippingMethod: CodecTypes['pg/text@1']['input'] | null;
+      readonly source: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: 'NEW' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+      readonly subtotal: CodecTypes['pg/float8@1']['input'];
+      readonly total: CodecTypes['pg/float8@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly visitorId: CodecTypes['pg/text@1']['input'] | null;
+    };
     readonly TrackEvent: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly data: CodecTypes['pg/text@1']['input'] | null;
@@ -543,10 +619,13 @@ export type FieldInputTypes = {
     };
     readonly Visitor: {
       readonly browser: CodecTypes['pg/text@1']['input'] | null;
+      readonly browserVersion: CodecTypes['pg/text@1']['input'] | null;
       readonly city: CodecTypes['pg/text@1']['input'] | null;
+      readonly connection: CodecTypes['pg/text@1']['input'] | null;
       readonly country: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly device: CodecTypes['pg/text@1']['input'] | null;
+      readonly deviceModel: CodecTypes['pg/text@1']['input'] | null;
       readonly email: CodecTypes['pg/text@1']['input'] | null;
       readonly firstCampaign: CodecTypes['pg/text@1']['input'] | null;
       readonly firstContent: CodecTypes['pg/text@1']['input'] | null;
@@ -554,17 +633,26 @@ export type FieldInputTypes = {
       readonly firstReferrer: CodecTypes['pg/text@1']['input'] | null;
       readonly firstSource: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly ip: CodecTypes['pg/text@1']['input'] | null;
       readonly landingPage: CodecTypes['pg/text@1']['input'] | null;
       readonly language: CodecTypes['pg/text@1']['input'] | null;
       readonly lastCampaign: CodecTypes['pg/text@1']['input'] | null;
       readonly lastSeenAt: CodecTypes['pg/text@1']['input'];
       readonly lastSource: CodecTypes['pg/text@1']['input'] | null;
+      readonly latitude: CodecTypes['pg/float8@1']['input'] | null;
       readonly leadCount: CodecTypes['pg/int4@1']['input'];
+      readonly longitude: CodecTypes['pg/float8@1']['input'] | null;
       readonly name: CodecTypes['pg/text@1']['input'] | null;
       readonly os: CodecTypes['pg/text@1']['input'] | null;
+      readonly osVersion: CodecTypes['pg/text@1']['input'] | null;
       readonly pageViews: CodecTypes['pg/int4@1']['input'];
       readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly postalCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly region: CodecTypes['pg/text@1']['input'] | null;
+      readonly screen: CodecTypes['pg/text@1']['input'] | null;
       readonly sessions: CodecTypes['pg/int4@1']['input'];
+      readonly timezone: CodecTypes['pg/text@1']['input'] | null;
+      readonly userAgent: CodecTypes['pg/text@1']['input'] | null;
     };
   };
 };
@@ -668,6 +756,38 @@ export type StorageColumnTypes = {
       readonly status: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED';
       readonly userId: CodecTypes['pg/text@1']['output'];
     };
+    readonly ShopOrder: {
+      readonly address: CodecTypes['pg/text@1']['output'] | null;
+      readonly adminNotes: CodecTypes['pg/text@1']['output'] | null;
+      readonly apartment: CodecTypes['pg/text@1']['output'] | null;
+      readonly campaign: CodecTypes['pg/text@1']['output'] | null;
+      readonly city: CodecTypes['pg/text@1']['output'] | null;
+      readonly company: CodecTypes['pg/text@1']['output'] | null;
+      readonly country: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly currency: CodecTypes['pg/text@1']['output'];
+      readonly customerType: CodecTypes['pg/text@1']['output'];
+      readonly discount: CodecTypes['pg/float8@1']['output'];
+      readonly email: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstName: CodecTypes['pg/text@1']['output'];
+      readonly iceNumber: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly items: CodecTypes['pg/text@1']['output'];
+      readonly itemsCount: CodecTypes['pg/int4@1']['output'];
+      readonly lastName: CodecTypes['pg/text@1']['output'];
+      readonly notes: CodecTypes['pg/text@1']['output'] | null;
+      readonly paymentMethod: CodecTypes['pg/text@1']['output'];
+      readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly reference: CodecTypes['pg/text@1']['output'];
+      readonly shippingCost: CodecTypes['pg/float8@1']['output'];
+      readonly shippingMethod: CodecTypes['pg/text@1']['output'] | null;
+      readonly source: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: 'NEW' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+      readonly subtotal: CodecTypes['pg/float8@1']['output'];
+      readonly total: CodecTypes['pg/float8@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly visitorId: CodecTypes['pg/text@1']['output'] | null;
+    };
     readonly TrackEvent: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly data: CodecTypes['pg/text@1']['output'] | null;
@@ -703,10 +823,13 @@ export type StorageColumnTypes = {
     };
     readonly Visitor: {
       readonly browser: CodecTypes['pg/text@1']['output'] | null;
+      readonly browserVersion: CodecTypes['pg/text@1']['output'] | null;
       readonly city: CodecTypes['pg/text@1']['output'] | null;
+      readonly connection: CodecTypes['pg/text@1']['output'] | null;
       readonly country: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly device: CodecTypes['pg/text@1']['output'] | null;
+      readonly deviceModel: CodecTypes['pg/text@1']['output'] | null;
       readonly email: CodecTypes['pg/text@1']['output'] | null;
       readonly firstCampaign: CodecTypes['pg/text@1']['output'] | null;
       readonly firstContent: CodecTypes['pg/text@1']['output'] | null;
@@ -714,17 +837,26 @@ export type StorageColumnTypes = {
       readonly firstReferrer: CodecTypes['pg/text@1']['output'] | null;
       readonly firstSource: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly ip: CodecTypes['pg/text@1']['output'] | null;
       readonly landingPage: CodecTypes['pg/text@1']['output'] | null;
       readonly language: CodecTypes['pg/text@1']['output'] | null;
       readonly lastCampaign: CodecTypes['pg/text@1']['output'] | null;
       readonly lastSeenAt: CodecTypes['pg/text@1']['output'];
       readonly lastSource: CodecTypes['pg/text@1']['output'] | null;
+      readonly latitude: CodecTypes['pg/float8@1']['output'] | null;
       readonly leadCount: CodecTypes['pg/int4@1']['output'];
+      readonly longitude: CodecTypes['pg/float8@1']['output'] | null;
       readonly name: CodecTypes['pg/text@1']['output'] | null;
       readonly os: CodecTypes['pg/text@1']['output'] | null;
+      readonly osVersion: CodecTypes['pg/text@1']['output'] | null;
       readonly pageViews: CodecTypes['pg/int4@1']['output'];
       readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly postalCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly region: CodecTypes['pg/text@1']['output'] | null;
+      readonly screen: CodecTypes['pg/text@1']['output'] | null;
       readonly sessions: CodecTypes['pg/int4@1']['output'];
+      readonly timezone: CodecTypes['pg/text@1']['output'] | null;
+      readonly userAgent: CodecTypes['pg/text@1']['output'] | null;
     };
   };
 };
@@ -828,6 +960,38 @@ export type StorageColumnInputTypes = {
       readonly status: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED';
       readonly userId: CodecTypes['pg/text@1']['input'];
     };
+    readonly ShopOrder: {
+      readonly address: CodecTypes['pg/text@1']['input'] | null;
+      readonly adminNotes: CodecTypes['pg/text@1']['input'] | null;
+      readonly apartment: CodecTypes['pg/text@1']['input'] | null;
+      readonly campaign: CodecTypes['pg/text@1']['input'] | null;
+      readonly city: CodecTypes['pg/text@1']['input'] | null;
+      readonly company: CodecTypes['pg/text@1']['input'] | null;
+      readonly country: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly currency: CodecTypes['pg/text@1']['input'];
+      readonly customerType: CodecTypes['pg/text@1']['input'];
+      readonly discount: CodecTypes['pg/float8@1']['input'];
+      readonly email: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstName: CodecTypes['pg/text@1']['input'];
+      readonly iceNumber: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly items: CodecTypes['pg/text@1']['input'];
+      readonly itemsCount: CodecTypes['pg/int4@1']['input'];
+      readonly lastName: CodecTypes['pg/text@1']['input'];
+      readonly notes: CodecTypes['pg/text@1']['input'] | null;
+      readonly paymentMethod: CodecTypes['pg/text@1']['input'];
+      readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly reference: CodecTypes['pg/text@1']['input'];
+      readonly shippingCost: CodecTypes['pg/float8@1']['input'];
+      readonly shippingMethod: CodecTypes['pg/text@1']['input'] | null;
+      readonly source: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: 'NEW' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+      readonly subtotal: CodecTypes['pg/float8@1']['input'];
+      readonly total: CodecTypes['pg/float8@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly visitorId: CodecTypes['pg/text@1']['input'] | null;
+    };
     readonly TrackEvent: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly data: CodecTypes['pg/text@1']['input'] | null;
@@ -863,10 +1027,13 @@ export type StorageColumnInputTypes = {
     };
     readonly Visitor: {
       readonly browser: CodecTypes['pg/text@1']['input'] | null;
+      readonly browserVersion: CodecTypes['pg/text@1']['input'] | null;
       readonly city: CodecTypes['pg/text@1']['input'] | null;
+      readonly connection: CodecTypes['pg/text@1']['input'] | null;
       readonly country: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly device: CodecTypes['pg/text@1']['input'] | null;
+      readonly deviceModel: CodecTypes['pg/text@1']['input'] | null;
       readonly email: CodecTypes['pg/text@1']['input'] | null;
       readonly firstCampaign: CodecTypes['pg/text@1']['input'] | null;
       readonly firstContent: CodecTypes['pg/text@1']['input'] | null;
@@ -874,17 +1041,26 @@ export type StorageColumnInputTypes = {
       readonly firstReferrer: CodecTypes['pg/text@1']['input'] | null;
       readonly firstSource: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly ip: CodecTypes['pg/text@1']['input'] | null;
       readonly landingPage: CodecTypes['pg/text@1']['input'] | null;
       readonly language: CodecTypes['pg/text@1']['input'] | null;
       readonly lastCampaign: CodecTypes['pg/text@1']['input'] | null;
       readonly lastSeenAt: CodecTypes['pg/text@1']['input'];
       readonly lastSource: CodecTypes['pg/text@1']['input'] | null;
+      readonly latitude: CodecTypes['pg/float8@1']['input'] | null;
       readonly leadCount: CodecTypes['pg/int4@1']['input'];
+      readonly longitude: CodecTypes['pg/float8@1']['input'] | null;
       readonly name: CodecTypes['pg/text@1']['input'] | null;
       readonly os: CodecTypes['pg/text@1']['input'] | null;
+      readonly osVersion: CodecTypes['pg/text@1']['input'] | null;
       readonly pageViews: CodecTypes['pg/int4@1']['input'];
       readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly postalCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly region: CodecTypes['pg/text@1']['input'] | null;
+      readonly screen: CodecTypes['pg/text@1']['input'] | null;
       readonly sessions: CodecTypes['pg/int4@1']['input'];
+      readonly timezone: CodecTypes['pg/text@1']['input'] | null;
+      readonly userAgent: CodecTypes['pg/text@1']['input'] | null;
     };
   };
 };
@@ -1009,6 +1185,39 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_ShopOrder = {
+    address: CodecTypes['pg/text@1']['output'] | null;
+    adminNotes: CodecTypes['pg/text@1']['output'] | null;
+    apartment: CodecTypes['pg/text@1']['output'] | null;
+    campaign: CodecTypes['pg/text@1']['output'] | null;
+    city: CodecTypes['pg/text@1']['output'] | null;
+    company: CodecTypes['pg/text@1']['output'] | null;
+    country: CodecTypes['pg/text@1']['output'] | null;
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    currency: CodecTypes['pg/text@1']['output'];
+    customerType: CodecTypes['pg/text@1']['output'];
+    discount: CodecTypes['pg/float8@1']['output'];
+    email: CodecTypes['pg/text@1']['output'] | null;
+    firstName: CodecTypes['pg/text@1']['output'];
+    iceNumber: CodecTypes['pg/text@1']['output'] | null;
+    id: CodecTypes['pg/text@1']['output'];
+    items: CodecTypes['pg/text@1']['output'];
+    itemsCount: CodecTypes['pg/int4@1']['output'];
+    lastName: CodecTypes['pg/text@1']['output'];
+    notes: CodecTypes['pg/text@1']['output'] | null;
+    paymentMethod: CodecTypes['pg/text@1']['output'];
+    phone: CodecTypes['pg/text@1']['output'] | null;
+    reference: CodecTypes['pg/text@1']['output'];
+    shippingCost: CodecTypes['pg/float8@1']['output'];
+    shippingMethod: CodecTypes['pg/text@1']['output'] | null;
+    source: CodecTypes['pg/text@1']['output'] | null;
+    status: 'NEW' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+    subtotal: CodecTypes['pg/float8@1']['output'];
+    total: CodecTypes['pg/float8@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    visitorId: CodecTypes['pg/text@1']['output'] | null;
+    readonly [RelationKeys]?: never;
+  };
   export type public_TrackEvent = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     data: CodecTypes['pg/text@1']['output'] | null;
@@ -1049,10 +1258,13 @@ export namespace Models {
   };
   export type public_Visitor = {
     browser: CodecTypes['pg/text@1']['output'] | null;
+    browserVersion: CodecTypes['pg/text@1']['output'] | null;
     city: CodecTypes['pg/text@1']['output'] | null;
+    connection: CodecTypes['pg/text@1']['output'] | null;
     country: CodecTypes['pg/text@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     device: CodecTypes['pg/text@1']['output'] | null;
+    deviceModel: CodecTypes['pg/text@1']['output'] | null;
     email: CodecTypes['pg/text@1']['output'] | null;
     firstCampaign: CodecTypes['pg/text@1']['output'] | null;
     firstContent: CodecTypes['pg/text@1']['output'] | null;
@@ -1060,17 +1272,26 @@ export namespace Models {
     firstReferrer: CodecTypes['pg/text@1']['output'] | null;
     firstSource: CodecTypes['pg/text@1']['output'] | null;
     id: CodecTypes['pg/text@1']['output'];
+    ip: CodecTypes['pg/text@1']['output'] | null;
     landingPage: CodecTypes['pg/text@1']['output'] | null;
     language: CodecTypes['pg/text@1']['output'] | null;
     lastCampaign: CodecTypes['pg/text@1']['output'] | null;
     lastSeenAt: CodecTypes['pg/text@1']['output'];
     lastSource: CodecTypes['pg/text@1']['output'] | null;
+    latitude: CodecTypes['pg/float8@1']['output'] | null;
     leadCount: CodecTypes['pg/int4@1']['output'];
+    longitude: CodecTypes['pg/float8@1']['output'] | null;
     name: CodecTypes['pg/text@1']['output'] | null;
     os: CodecTypes['pg/text@1']['output'] | null;
+    osVersion: CodecTypes['pg/text@1']['output'] | null;
     pageViews: CodecTypes['pg/int4@1']['output'];
     phone: CodecTypes['pg/text@1']['output'] | null;
+    postalCode: CodecTypes['pg/text@1']['output'] | null;
+    region: CodecTypes['pg/text@1']['output'] | null;
+    screen: CodecTypes['pg/text@1']['output'] | null;
     sessions: CodecTypes['pg/int4@1']['output'];
+    timezone: CodecTypes['pg/text@1']['output'] | null;
+    userAgent: CodecTypes['pg/text@1']['output'] | null;
     readonly [RelationKeys]?: never;
   };
 }
@@ -1086,6 +1307,7 @@ export declare const models: {
     ProductMetadata: Models.public_ProductMetadata;
     ProductVariant: Models.public_ProductVariant;
     Quote: Models.public_Quote;
+    ShopOrder: Models.public_ShopOrder;
     TrackEvent: Models.public_TrackEvent;
     User: Models.public_User;
     VerificationToken: Models.public_VerificationToken;
@@ -1769,6 +1991,205 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly ShopOrder: {
+              columns: {
+                readonly address: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly adminNotes: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly apartment: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly campaign: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly city: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly company: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly country: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly currency: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'EUR'>;
+                  };
+                };
+                readonly customerType: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly discount: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0>;
+                  };
+                };
+                readonly email: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly firstName: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly iceNumber: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly items: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly itemsCount: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly lastName: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly notes: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly paymentMethod: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly phone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly reference: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly shippingCost: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0>;
+                  };
+                };
+                readonly shippingMethod: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly source: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly status: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'NEW'>;
+                  };
+                };
+                readonly subtotal: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0>;
+                  };
+                };
+                readonly total: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly visitorId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['reference'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'ShopOrder_createdAt_idx_9575dbd7';
+                  readonly prefix: 'ShopOrder_createdAt_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ShopOrder_status_idx_e98638ab';
+                  readonly prefix: 'ShopOrder_status_idx';
+                  readonly columns: readonly ['status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly TrackEvent: {
               columns: {
                 readonly createdAt: {
@@ -1970,7 +2391,17 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly browserVersion: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly city: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly connection: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -1986,6 +2417,11 @@ type ContractBase = Omit<
                   readonly nullable: false;
                 };
                 readonly device: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly deviceModel: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -2025,6 +2461,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
+                readonly ip: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly landingPage: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -2050,6 +2491,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly latitude: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                };
                 readonly leadCount: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -2059,12 +2505,22 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
                   };
                 };
+                readonly longitude: {
+                  readonly nativeType: 'float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                };
                 readonly name: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
                 readonly os: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly osVersion: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -2083,6 +2539,21 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly postalCode: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly region: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly screen: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly sessions: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -2091,6 +2562,16 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
                   };
+                };
+                readonly timezone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly userAgent: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -2134,6 +2615,17 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['DRAFT', 'SENT', 'ACCEPTED', 'REJECTED'];
             };
+            readonly ShopOrderStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'NEW',
+                'CONFIRMED',
+                'PAID',
+                'SHIPPED',
+                'DELIVERED',
+                'CANCELLED',
+              ];
+            };
             readonly UserRole: {
               readonly kind: 'valueSet';
               readonly values: readonly ['CUSTOMER', 'ARCHITECT', 'DECORATOR', 'HOTEL', 'ADMIN'];
@@ -2164,6 +2656,7 @@ type ContractBase = Omit<
       readonly model: 'ProductVariant';
     };
     readonly Quote: { readonly namespace: 'public' & NamespaceId; readonly model: 'Quote' };
+    readonly ShopOrder: { readonly namespace: 'public' & NamespaceId; readonly model: 'ShopOrder' };
     readonly TrackEvent: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'TrackEvent';
@@ -2842,6 +3335,173 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ShopOrder: {
+            readonly fields: {
+              readonly address: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly adminNotes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly apartment: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly campaign: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly city: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly company: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly country: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly currency: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly customerType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly discount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly email: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly firstName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly iceNumber: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly items: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly itemsCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly lastName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentMethod: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly phone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reference: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly shippingCost: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly shippingMethod: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly source: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly subtotal: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly total: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly visitorId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'ShopOrder';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly address: { readonly column: 'address' };
+                readonly adminNotes: { readonly column: 'adminNotes' };
+                readonly apartment: { readonly column: 'apartment' };
+                readonly campaign: { readonly column: 'campaign' };
+                readonly city: { readonly column: 'city' };
+                readonly company: { readonly column: 'company' };
+                readonly country: { readonly column: 'country' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly currency: { readonly column: 'currency' };
+                readonly customerType: { readonly column: 'customerType' };
+                readonly discount: { readonly column: 'discount' };
+                readonly email: { readonly column: 'email' };
+                readonly firstName: { readonly column: 'firstName' };
+                readonly iceNumber: { readonly column: 'iceNumber' };
+                readonly id: { readonly column: 'id' };
+                readonly items: { readonly column: 'items' };
+                readonly itemsCount: { readonly column: 'itemsCount' };
+                readonly lastName: { readonly column: 'lastName' };
+                readonly notes: { readonly column: 'notes' };
+                readonly paymentMethod: { readonly column: 'paymentMethod' };
+                readonly phone: { readonly column: 'phone' };
+                readonly reference: { readonly column: 'reference' };
+                readonly shippingCost: { readonly column: 'shippingCost' };
+                readonly shippingMethod: { readonly column: 'shippingMethod' };
+                readonly source: { readonly column: 'source' };
+                readonly status: { readonly column: 'status' };
+                readonly subtotal: { readonly column: 'subtotal' };
+                readonly total: { readonly column: 'total' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly visitorId: { readonly column: 'visitorId' };
+              };
+            };
+          };
           readonly TrackEvent: {
             readonly fields: {
               readonly createdAt: {
@@ -3051,7 +3711,15 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly browserVersion: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly city: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly connection: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -3067,6 +3735,10 @@ type ContractBase = Omit<
                 };
               };
               readonly device: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly deviceModel: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -3098,6 +3770,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly ip: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly landingPage: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3118,15 +3794,27 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly latitude: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
               readonly leadCount: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly longitude: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
               };
               readonly name: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly os: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly osVersion: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -3138,9 +3826,29 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly postalCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly region: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly screen: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly sessions: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly timezone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userAgent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
             readonly relations: Record<string, never>;
@@ -3149,10 +3857,13 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly browser: { readonly column: 'browser' };
+                readonly browserVersion: { readonly column: 'browserVersion' };
                 readonly city: { readonly column: 'city' };
+                readonly connection: { readonly column: 'connection' };
                 readonly country: { readonly column: 'country' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly device: { readonly column: 'device' };
+                readonly deviceModel: { readonly column: 'deviceModel' };
                 readonly email: { readonly column: 'email' };
                 readonly firstCampaign: { readonly column: 'firstCampaign' };
                 readonly firstContent: { readonly column: 'firstContent' };
@@ -3160,17 +3871,26 @@ type ContractBase = Omit<
                 readonly firstReferrer: { readonly column: 'firstReferrer' };
                 readonly firstSource: { readonly column: 'firstSource' };
                 readonly id: { readonly column: 'id' };
+                readonly ip: { readonly column: 'ip' };
                 readonly landingPage: { readonly column: 'landingPage' };
                 readonly language: { readonly column: 'language' };
                 readonly lastCampaign: { readonly column: 'lastCampaign' };
                 readonly lastSeenAt: { readonly column: 'lastSeenAt' };
                 readonly lastSource: { readonly column: 'lastSource' };
+                readonly latitude: { readonly column: 'latitude' };
                 readonly leadCount: { readonly column: 'leadCount' };
+                readonly longitude: { readonly column: 'longitude' };
                 readonly name: { readonly column: 'name' };
                 readonly os: { readonly column: 'os' };
+                readonly osVersion: { readonly column: 'osVersion' };
                 readonly pageViews: { readonly column: 'pageViews' };
                 readonly phone: { readonly column: 'phone' };
+                readonly postalCode: { readonly column: 'postalCode' };
+                readonly region: { readonly column: 'region' };
+                readonly screen: { readonly column: 'screen' };
                 readonly sessions: { readonly column: 'sessions' };
+                readonly timezone: { readonly column: 'timezone' };
+                readonly userAgent: { readonly column: 'userAgent' };
               };
             };
           };
@@ -3222,6 +3942,17 @@ type ContractBase = Omit<
               { readonly name: 'SENT'; readonly value: 'SENT' },
               { readonly name: 'ACCEPTED'; readonly value: 'ACCEPTED' },
               { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
+            ];
+          };
+          readonly ShopOrderStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'NEW'; readonly value: 'NEW' },
+              { readonly name: 'CONFIRMED'; readonly value: 'CONFIRMED' },
+              { readonly name: 'PAID'; readonly value: 'PAID' },
+              { readonly name: 'SHIPPED'; readonly value: 'SHIPPED' },
+              { readonly name: 'DELIVERED'; readonly value: 'DELIVERED' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
             ];
           };
           readonly UserRole: {
@@ -3375,6 +4106,31 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Quote';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ShopOrder';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ShopOrder';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ShopOrder';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

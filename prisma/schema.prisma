@@ -274,6 +274,20 @@ model Visitor {
   lastSource    String?
   lastCampaign  String?
 
+  // Advanced device / network / location data (consenting visitors only)
+  userAgent      String?
+  browserVersion String?
+  osVersion      String?
+  deviceModel    String?
+  screen         String?
+  connection     String?
+  timezone       String?
+  region         String?
+  postalCode     String?
+  latitude       Float?
+  longitude      Float?
+  ip             String?
+
   name          String?
   email         String?
   phone         String?
@@ -299,4 +313,58 @@ model TrackEvent {
   @@index([visitorId, createdAt])
   @@index([createdAt])
   @@index([type])
+}
+
+// ----------------------------------------------------
+// 6. COMMANDES DU PANIER (checkout du site)
+// ----------------------------------------------------
+model ShopOrder {
+  id             String          @id @default(uuid())
+  reference      String          @unique
+  status         ShopOrderStatus @default(NEW)
+
+  customerType   String          // individual | pro
+  firstName      String
+  lastName       String
+  email          String?
+  phone          String?
+  company        String?
+  iceNumber      String?
+
+  address        String?
+  apartment      String?
+  city           String?
+  country        String?
+  shippingMethod String?
+  notes          String?
+
+  paymentMethod  String
+  items          String          // JSON text of the cart lines
+  itemsCount     Int             @default(0)
+  subtotal       Float           @default(0)
+  discount       Float           @default(0)
+  shippingCost   Float           @default(0)
+  total          Float           @default(0)
+  currency       String          @default("EUR")
+
+  adminNotes     String?
+  visitorId      String?
+  source         String?
+  campaign       String?
+
+  createdAt      temporal.createdAtString()
+  updatedAt      temporal.updatedAtString()
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+enum ShopOrderStatus {
+  @@type("pg/text@1")
+  NEW = "NEW"
+  CONFIRMED = "CONFIRMED"
+  PAID = "PAID"
+  SHIPPED = "SHIPPED"
+  DELIVERED = "DELIVERED"
+  CANCELLED = "CANCELLED"
 }

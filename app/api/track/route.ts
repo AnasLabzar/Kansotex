@@ -7,6 +7,7 @@ import {
   parseUserAgent,
   rateLimited,
   recordEvents,
+  type ClientEnv,
   type IncomingEvent,
 } from "@/lib/tracking";
 
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
       newSession?: boolean;
       landing?: Record<string, string>;
       language?: string;
+      env?: ClientEnv;
       events?: IncomingEvent[];
     };
 
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
     );
     if (events.length === 0) return noContent();
 
-    const { country, city } = geoFromHeaders(req);
+    const geo = geoFromHeaders(req);
     await recordEvents(
       {
         visitorId: body.visitorId,
@@ -51,8 +53,9 @@ export async function POST(req: Request) {
         landing: body.landing,
         language: body.language,
         ua,
-        country,
-        city,
+        geo,
+        ip: clientIp(req) === "unknown" ? null : clientIp(req),
+        env: body.env && typeof body.env === "object" ? body.env : undefined,
         ownHost: new URL(req.url).hostname,
       },
       events

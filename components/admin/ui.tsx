@@ -313,6 +313,7 @@ export function eventLabel(type: string): string {
       page_view: "Page vue",
       form_step: "Étape du formulaire",
       lead: "Demande envoyée",
+      order: "Commande passée",
       whatsapp: "Clic WhatsApp",
       call: "Clic appel",
       click: "Clic",
@@ -327,4 +328,68 @@ export function prettyPath(path: string): string {
   } catch {
     return path;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Orders
+// ---------------------------------------------------------------------------
+
+export const ORDER_STATUS_META: Record<string, { label: string; dot: string; bg: string; text: string }> = {
+  NEW: { label: "À confirmer", dot: "#c5a059", bg: "#f6eedc", text: "#7a5a1c" },
+  CONFIRMED: { label: "Confirmée", dot: "#3d6b8c", bg: "#e6eef4", text: "#2c5068" },
+  PAID: { label: "Payée", dot: "#2f7a45", bg: "#e4f1e7", text: "#22593a" },
+  SHIPPED: { label: "Expédiée", dot: "#6d5aa8", bg: "#eeeaf7", text: "#4d3d83" },
+  DELIVERED: { label: "Livrée", dot: "#161513", bg: "#ecebe8", text: "#161513" },
+  CANCELLED: { label: "Annulée", dot: "#b4442a", bg: "#f7e6e1", text: "#8a3220" },
+};
+
+export function OrderStatusPill({ status }: { status: string }) {
+  const m = ORDER_STATUS_META[status] || ORDER_STATUS_META.NEW;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap" style={{ background: m.bg, color: m.text }}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: m.dot }} />
+      {m.label}
+    </span>
+  );
+}
+
+export const money = (n: number, currency = "EUR") =>
+  new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: n % 1 ? 2 : 0 }).format(n || 0);
+
+export const PAYMENT_LABEL: Record<string, string> = {
+  transfer: "Virement bancaire",
+  cod: "Paiement à la livraison",
+  pro_invoice: "Facture pro (30 j)",
+  card: "Carte bancaire",
+};
+
+/** Visitor's local time from its IANA timezone. */
+export function localTime(timezone: string | null | undefined, at?: string): string | null {
+  if (!timezone) return null;
+  try {
+    return new Date(at || Date.now()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: timezone });
+  } catch {
+    return null;
+  }
+}
+
+const MA_REGIONS: Record<string, string> = {
+  "01": "Tanger-Tétouan-Al Hoceïma",
+  "02": "L'Oriental",
+  "03": "Fès-Meknès",
+  "04": "Rabat-Salé-Kénitra",
+  "05": "Béni Mellal-Khénifra",
+  "06": "Casablanca-Settat",
+  "07": "Marrakech-Safi",
+  "08": "Drâa-Tafilalet",
+  "09": "Souss-Massa",
+  "10": "Guelmim-Oued Noun",
+  "11": "Laâyoune-Sakia El Hamra",
+  "12": "Dakhla-Oued Ed-Dahab",
+};
+
+export function regionName(country: string | null | undefined, code: string | null | undefined): string | null {
+  if (!code) return null;
+  if (country === "MA") return MA_REGIONS[code.padStart(2, "0")] || code;
+  return code;
 }

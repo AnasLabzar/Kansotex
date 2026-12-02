@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useApi } from "./useApi";
 import {
+  regionName,
+  localTime,
   countryName,
   dateTime,
   deviceLabel,
@@ -117,7 +119,8 @@ export function VisitorsPanel({ onOpenVisitor }: { onOpenVisitor: (id: string) =
                     <span className="mt-0.5 flex items-center gap-2 text-[11px] text-[#161513]/50">
                       <DeviceIcon device={v.device} />
                       <span className="truncate">
-                        {[v.city, countryName(v.country)].filter(Boolean).join(", ")} · {fmt(v.sessions)} visite{v.sessions > 1 ? "s" : ""} · {fmt(v.pageViews)} pages
+                        {[v.city, countryName(v.country)].filter(Boolean).join(", ")} · {v.deviceModel || deviceLabel(v.device)}
+                        {v.os ? ` · ${v.os}${v.osVersion ? ` ${v.osVersion}` : ""}` : ""} · {fmt(v.sessions)} visite{v.sessions > 1 ? "s" : ""}
                       </span>
                     </span>
                   </span>
@@ -234,16 +237,14 @@ export function VisitorDrawer({ visitorId, onClose, onOpenLead }: { visitorId: s
                     ))}
                   </section>
 
+                  <VisitorLocation v={v} />
+                  <VisitorDevice v={v} />
+
                   <section className="rounded-2xl border border-[#e5dfd5] bg-white p-4 text-sm">
+                    <p className="mb-2 text-xs font-semibold">Contact et provenance</p>
                     <dl className="grid grid-cols-[120px_1fr] gap-y-2">
                       <dt className="text-xs text-[#161513]/50">Contact</dt>
                       <dd className="tabular-nums">{[v.phone, v.email].filter(Boolean).join(" · ") || "Anonyme"}</dd>
-                      <dt className="text-xs text-[#161513]/50">Localisation</dt>
-                      <dd>{[v.city, countryName(v.country)].filter(Boolean).join(", ")}</dd>
-                      <dt className="text-xs text-[#161513]/50">Navigateur</dt>
-                      <dd>
-                        {v.browser} · {v.os} · {v.language || "—"}
-                      </dd>
                       <dt className="text-xs text-[#161513]/50">1re source</dt>
                       <dd className="flex flex-wrap items-center gap-1.5">
                         <SourceBadge source={v.firstSource} />
@@ -322,5 +323,78 @@ export function VisitorDrawer({ visitorId, onClose, onOpenLead }: { visitorId: s
         </>
       )}
     </AnimatePresence>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Advanced visitor blocks
+// ---------------------------------------------------------------------------
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  if (value === null || value === undefined || value === "") return null;
+  return (
+    <>
+      <dt className="text-xs text-[#161513]/50">{label}</dt>
+      <dd className="break-words">{value}</dd>
+    </>
+  );
+}
+
+function VisitorLocation({ v }: { v: Visitor }) {
+  const hasCoords = typeof v.latitude === "number" && typeof v.longitude === "number";
+  const d = 0.08;
+  const map = hasCoords
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${v.longitude! - d},${v.latitude! - d / 1.6},${v.longitude! + d},${v.latitude! + d / 1.6}&layer=mapnik&marker=${v.latitude},${v.longitude}`
+    : null;
+  const lt = localTime(v.timezone);
+  return (
+    <section className="overflow-hidden rounded-2xl border border-[#e5dfd5] bg-white text-sm">
+      {map && (
+        <iframe
+          title="Localisation approximative"
+          src={map}
+          className="h-44 w-full border-0 grayscale-[35%]"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+      )}
+      <div className="p-4">
+        <p className="mb-2 flex items-center justify-between text-xs font-semibold">
+          Localisation
+          <span className="font-normal text-[#161513]/45">précision : ville (adresse IP)</span>
+        </p>
+        <dl className="grid grid-cols-[120px_1fr] gap-y-2">
+          <Row label="Ville" value={[v.city, v.postalCode].filter(Boolean).join(" ") || null} />
+          <Row label="Région" value={regionName(v.country, v.region)} />
+          <Row label="Pays" value={countryName(v.country)} />
+          <Row label="Fuseau" value={v.timezone ? `${v.timezone}${lt ? ` · il est ${lt}` : ""}` : null} />
+          <Row label="Coordonnées" value={hasCoords ? `${v.latitude!.toFixed(3)}, ${v.longitude!.toFixed(3)}` : null} />
+          <Row label="Adresse IP" value={v.ip ? <span className="font-mono text-xs">{v.ip}</span> : null} />
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function VisitorDevice({ v }: { v: Visitor }) {
+  return (
+    <section className="rounded-2xl border border-[#e5dfd5] bg-white p-4 text-sm">
+      <p className="mb-2 text-xs font-semibold">Appareil</p>
+      <dl className="grid grid-cols-[120px_1fr] gap-y-2">
+        <Row label="Type" value={deviceLabel(v.device)} />
+        <Row label="Modèle" value={v.deviceModel} />
+        <Row label="Système" value={[v.os, v.osVersion].filter(Boolean).join(" ") || null} />
+        <Row label="Navigateur" value={[v.browser, v.browserVersion].filter(Boolean).join(" ") || null} />
+        <Row label="Écran" value={v.screen} />
+        <Row label="Connexion" value={v.connection ? v.connection.toUpperCase() : null} />
+        <Row label="Langue" value={v.language} />
+      </dl>
+      {v.userAgent && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-[11px] text-[#161513]/50">User-agent complet</summary>
+          <p className="mt-1 break-all rounded-lg bg-[#faf8f5] p-2 font-mono text-[10px] text-[#161513]/70">{v.userAgent}</p>
+        </details>
+      )}
+    </section>
   );
 }

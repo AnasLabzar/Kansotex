@@ -40,53 +40,133 @@ export function isValidId(id: unknown): id is string {
   return typeof id === "string" && ID_RE.test(id);
 }
 
-export function geoFromHeaders(req: Request): { country: string | null; city: string | null } {
-  const country = req.headers.get("x-vercel-ip-country");
-  const cityRaw = req.headers.get("x-vercel-ip-city");
-  let city: string | null = null;
-  if (cityRaw) {
-    try {
-      city = decodeURIComponent(cityRaw);
-    } catch {
-      city = cityRaw;
-    }
+function header(req: Request, name: string): string | null {
+  const v = req.headers.get(name);
+  if (!v) return null;
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
   }
-  return { country: country || null, city };
 }
 
-export function parseUserAgent(ua: string): { device: string; browser: string; os: string; isBot: boolean } {
+export type Geo = {
+  country: string | null;
+  city: string | null;
+  region: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  timezone: string | null;
+};
+
+/** IP geolocation provided by Vercel's edge (city-level precision). */
+export function geoFromHeaders(req: Request): Geo {
+  const lat = Number(header(req, "x-vercel-ip-latitude"));
+  const lon = Number(header(req, "x-vercel-ip-longitude"));
+  return {
+    country: header(req, "x-vercel-ip-country"),
+    city: header(req, "x-vercel-ip-city"),
+    region: header(req, "x-vercel-ip-country-region"),
+    postalCode: header(req, "x-vercel-ip-postal-code"),
+    latitude: Number.isFinite(lat) && header(req, "x-vercel-ip-latitude") ? lat : null,
+    longitude: Number.isFinite(lon) && header(req, "x-vercel-ip-longitude") ? lon : null,
+    timezone: header(req, "x-vercel-ip-timezone"),
+  };
+}
+
+export type ParsedUA = {
+  device: string;
+  browser: string;
+  browserVersion: string | null;
+  os: string;
+  osVersion: string | null;
+  model: string | null;
+  isBot: boolean;
+};
+
+function m(re: RegExp, s: string): string | null {
+  const r = s.match(re);
+  return r ? r[1] : null;
+}
+
+export function parseUserAgent(ua: string): ParsedUA {
   const s = ua || "";
   const isBot = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|monitor/i.test(s);
   const device = /iPad|Tablet|(Android(?!.*Mobile))/i.test(s) ? "tablet" : /Mobi|iPhone|Android/i.test(s) ? "mobile" : "desktop";
-  const browser = /Edg\//.test(s)
-    ? "Edge"
-    : /OPR\/|Opera/.test(s)
-    ? "Opera"
-    : /SamsungBrowser/.test(s)
-    ? "Samsung"
-    : /FBAN|FBAV|FB_IAB/.test(s)
-    ? "Facebook"
-    : /Instagram/.test(s)
-    ? "Instagram"
-    : /Chrome\//.test(s)
-    ? "Chrome"
-    : /Firefox\//.test(s)
-    ? "Firefox"
-    : /Safari\//.test(s)
-    ? "Safari"
-    : "Autre";
-  const os = /iPhone|iPad|iPod/.test(s)
-    ? "iOS"
-    : /Android/.test(s)
-    ? "Android"
-    : /Windows/.test(s)
-    ? "Windows"
-    : /Mac OS X|Macintosh/.test(s)
-    ? "macOS"
-    : /Linux/.test(s)
-    ? "Linux"
-    : "Autre";
-  return { device, browser, os, isBot };
+
+  let browser = "Autre";
+  let browserVersion: string | null = null;
+  const rules: [string, RegExp][] = [
+    ["Instagram", /Instagram ([\d.]+)/],
+    ["Facebook", /FBAV\/([\d.]+)/],
+    ["Edge", /Edg(?:A|iOS)?\/([\d.]+)/],
+    ["Opera", /(?:OPR|OPT)\/([\d.]+)/],
+    ["Samsung Internet", /SamsungBrowser\/([\d.]+)/],
+    ["Chrome", /(?:Chrome|CriOS)\/([\d.]+)/],
+    ["Firefox", /(?:Firefox|FxiOS)\/([\d.]+)/],
+    ["Safari", /Version\/([\d.]+).*Safari/],
+  ];
+  for (const [name, re] of rules) {
+    const v = m(re, s);
+    if (v) {
+      browser = name;
+      browserVersion = v.split(".").slice(0, 2).join(".");
+      break;
+    }
+  }
+  if (browser === "Autre" && /FBAN|FB_IAB/.test(s)) browser = "Facebook";
+
+  let os = "Autre";
+  let osVersion: string | null = null;
+  if (/iPhone|iPad|iPod/.test(s)) {
+    os = /iPad/.test(s) ? "iPadOS" : "iOS";
+    osVersion = m(/OS (\d+[_.\d]*)/, s)?.replace(/_/g, ".") || null;
+  } else if (/Android/.test(s)) {
+    os = "Android";
+    osVersion = m(/Android ([\d.]+)/, s);
+  } else if (/Windows NT/.test(s)) {
+    os = "Windows";
+    const nt = m(/Windows NT ([\d.]+)/, s);
+    osVersion = nt === "10.0" ? "10/11" : nt === "6.3" ? "8.1" : nt === "6.1" ? "7" : nt;
+  } else if (/Mac OS X|Macintosh/.test(s)) {
+    os = "macOS";
+    osVersion = m(/Mac OS X (\d+[_.\d]*)/, s)?.replace(/_/g, ".") || null;
+  } else if (/CrOS/.test(s)) {
+    os = "ChromeOS";
+  } else if (/Linux/.test(s)) {
+    os = "Linux";
+  }
+
+  let model: string | null = null;
+  if (/iPhone/.test(s)) model = "iPhone";
+  else if (/iPad/.test(s)) model = "iPad";
+  else if (/Android/.test(s)) {
+    const raw = m(/Android [\d.]+; (?:[a-z]{2}[-_][a-z]{2}; )?([^;)]+?)(?: Build|\))/i, s);
+    if (raw && raw !== "K" && !/^wv$/i.test(raw)) model = raw.trim();
+  }
+
+  return { device, browser, browserVersion, os, osVersion, model, isBot };
+}
+
+/** Friendly names for common Samsung / Xiaomi / Oppo model codes. */
+export function prettyModel(model: string | null | undefined): string | null {
+  if (!model) return null;
+  const known: Record<string, string> = {
+    "SM-A536B": "Galaxy A53",
+    "SM-A546B": "Galaxy A54",
+    "SM-A556B": "Galaxy A55",
+    "SM-A146P": "Galaxy A14",
+    "SM-A155F": "Galaxy A15",
+    "SM-A256B": "Galaxy A25",
+    "SM-A356B": "Galaxy A35",
+    "SM-S911B": "Galaxy S23",
+    "SM-S921B": "Galaxy S24",
+    "SM-S928B": "Galaxy S24 Ultra",
+    "SM-S931B": "Galaxy S25",
+    "SM-S938B": "Galaxy S25 Ultra",
+  };
+  return known[model] || model;
 }
 
 export function clip(v: unknown, max: number): string | null {
@@ -144,15 +224,67 @@ export type TrackContext = {
   };
   language?: string;
   ua: string;
-  country: string | null;
-  city: string | null;
+  geo: Geo;
+  ip: string | null;
+  env?: ClientEnv;
   ownHost: string | null;
 };
 
-const ALLOWED_EVENT_TYPES = new Set(["page_view", "click", "form_step", "form_start", "lead", "scroll", "whatsapp", "call"]);
+/** Sent by the browser once per session (components/VisitorTracker). */
+export type ClientEnv = {
+  screen?: string;
+  viewport?: string;
+  timezone?: string;
+  connection?: string;
+  uaData?: {
+    model?: string;
+    platform?: string;
+    platformVersion?: string;
+    fullVersionList?: { brand: string; version: string }[];
+  };
+};
+
+/** Combine the UA string with User-Agent Client Hints for precise versions and model. */
+export function deviceDetails(ua: string, env?: ClientEnv) {
+  const p = parseUserAgent(ua);
+  let { browserVersion, osVersion, model } = p;
+  const hints = env?.uaData;
+  if (hints) {
+    if (hints.model) model = clip(hints.model, 80);
+    if (hints.platformVersion) {
+      const major = Number(hints.platformVersion.split(".")[0]);
+      if (p.os === "Windows") osVersion = major >= 13 ? "11" : major > 0 ? "10" : osVersion;
+      else if (p.os === "Android" || p.os === "macOS") osVersion = hints.platformVersion.split(".").slice(0, 2).join(".");
+    }
+    const names: Record<string, string> = { Chrome: "Google Chrome", Edge: "Microsoft Edge", Opera: "Opera", "Samsung Internet": "Samsung Internet" };
+    const brand = hints.fullVersionList?.find((b) => b.brand === names[p.browser]);
+    if (brand) browserVersion = brand.version.split(".").slice(0, 2).join(".");
+  }
+  return { ...p, browserVersion, osVersion, model: prettyModel(model) };
+}
+
+const ALLOWED_EVENT_TYPES = new Set(["page_view", "click", "form_step", "form_start", "lead", "order", "scroll", "whatsapp", "call", "add_to_cart", "checkout"]);
 
 export async function recordEvents(ctx: TrackContext, events: IncomingEvent[]) {
-  const { device, browser, os } = parseUserAgent(ctx.ua);
+  const { device, browser, os, browserVersion, osVersion, model } = deviceDetails(ctx.ua, ctx.env);
+  const g = ctx.geo;
+  const env = ctx.env || {};
+  const advanced = {
+    userAgent: clip(ctx.ua, 400),
+    browserVersion: clip(browserVersion, 30),
+    osVersion: clip(osVersion, 30),
+    deviceModel: clip(model, 80),
+    screen: clip(env.screen, 40),
+    connection: clip(env.connection, 20),
+    timezone: clip(env.timezone || g.timezone, 60),
+    region: clip(g.region, 80),
+    postalCode: clip(g.postalCode, 20),
+    latitude: g.latitude,
+    longitude: g.longitude,
+    ip: clip(ctx.ip, 60),
+  };
+  // Only overwrite with known values (a later event without env must not erase data)
+  const known = Object.fromEntries(Object.entries(advanced).filter(([, v]) => v !== null && v !== undefined));
   const now = new Date().toISOString();
   const pageViews = events.filter((e) => e.type === "page_view").length;
 
@@ -172,9 +304,10 @@ export async function recordEvents(ctx: TrackContext, events: IncomingEvent[]) {
       device,
       browser,
       os,
-      country: ctx.country,
-      city: clip(ctx.city, 80),
+      country: g.country,
+      city: clip(g.city, 80),
       language: clip(ctx.language, 20),
+      ...advanced,
       firstSource: touchSource || "direct",
       firstMedium:
         clip(landing.utm_medium, 60) ||
@@ -195,9 +328,10 @@ export async function recordEvents(ctx: TrackContext, events: IncomingEvent[]) {
       browser,
       os,
     };
+    Object.assign(update, known);
     if (ctx.newSession) update.sessions = (existing.sessions ?? 0) + 1;
-    if (ctx.country) update.country = ctx.country;
-    if (ctx.city) update.city = clip(ctx.city, 80);
+    if (g.country) update.country = g.country;
+    if (g.city) update.city = clip(g.city, 80);
     if (ctx.newSession && touchSource) {
       update.lastSource = touchSource;
       update.lastCampaign = clip(landing.utm_campaign, 120);

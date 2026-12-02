@@ -10,8 +10,9 @@ import { VisitorDrawer, VisitorsPanel } from "./VisitorsPanel";
 import { LivePanel } from "./LivePanel";
 import { GooglePanel } from "./GooglePanel";
 import { AccountPanel } from "./AccountPanel";
-import { timeAgo, TYPE_META } from "./ui";
-import type { AdminFlags, Lead, Live, Section } from "./types";
+import { OrderDrawer, OrdersPanel } from "./OrdersPanel";
+import { money, timeAgo, TYPE_META } from "./ui";
+import type { AdminFlags, Lead, Live, Order, Section } from "./types";
 
 // =============================================================================
 // KANSOTEX COMMAND CENTER — shell, navigation and live notifications
@@ -21,12 +22,23 @@ const POLL_MS = 10_000;
 const SEEN_KEY = "ktx_admin_seen_at";
 const SOUND_KEY = "ktx_admin_sound";
 
-type Notif = { id: string; lead: Lead; at: string; read: boolean };
+type Notif =
+  | { kind: "lead"; id: string; lead: Lead; at: string; read: boolean }
+  | { kind: "order"; id: string; order: Order; at: string; read: boolean };
+
+function notifTitle(n: Notif) {
+  return n.kind === "lead" ? `${TYPE_META[n.lead.type]?.label} · ${n.lead.name}` : `Commande · ${n.order.firstName} ${n.order.lastName}`;
+}
+function notifBody(n: Notif) {
+  return n.kind === "lead" ? n.lead.summary : `${n.order.reference} · ${money(n.order.total, n.order.currency)}`;
+}
 
 // --- icons -------------------------------------------------------------------
 const I = {
   overview: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
   leads: <path d="M4 6h16M4 12h10M4 18h7m9-3-3 3-1.5-1.5" />,
+  orders: <path d="M6 7h12l-1 13H7L6 7Zm3 0V5a3 3 0 0 1 6 0v2m-6 5h6" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
   visitors: <path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1m18 0v-1a4 4 0 0 0-3-3.87M13 4.13a4 4 0 0 1 0 7.75M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />,
   live: <path d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v.01M3 18h18" />,
   google: <path d="M3 3v18h18M7 15l4-4 3 3 6-6" />,
@@ -47,18 +59,27 @@ function Icon({ d, className = "h-[18px] w-[18px]" }: { d: React.ReactNode; clas
   );
 }
 
-// --- sound: short two-note chime, generated (no audio file) -------------------
-function playChime(ctxRef: React.MutableRefObject<AudioContext | null>) {
+// --- sound: short chime, generated (no audio file) ----------------------------
+function playChime(ctxRef: React.MutableRefObject<AudioContext | null>, kind: "lead" | "order" = "lead") {
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!ctxRef.current) ctxRef.current = new Ctx();
     const ctx = ctxRef.current;
     if (ctx.state === "suspended") void ctx.resume();
     const now = ctx.currentTime;
-    [
-      { f: 987.77, t: 0 },
-      { f: 1318.51, t: 0.12 },
-    ].forEach(({ f, t }) => {
+    // Lead: two notes. Order: brighter three-note "cha-ching".
+    const notes =
+      kind === "order"
+        ? [
+            { f: 1046.5, t: 0 },
+            { f: 1318.51, t: 0.09 },
+            { f: 1567.98, t: 0.18 },
+          ]
+        : [
+            { f: 987.77, t: 0 },
+            { f: 1318.51, t: 0.12 },
+          ];
+    notes.forEach(({ f, t }) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -78,6 +99,7 @@ function playChime(ctxRef: React.MutableRefObject<AudioContext | null>) {
 const NAV: { id: Section; label: string; icon: React.ReactNode }[] = [
   { id: "overview", label: "Tableau de bord", icon: I.overview },
   { id: "leads", label: "Demandes", icon: I.leads },
+  { id: "orders", label: "Commandes", icon: I.orders },
   { id: "visitors", label: "Visiteurs", icon: I.visitors },
   { id: "live", label: "En direct", icon: I.live },
   { id: "google", label: "Google", icon: I.google },
@@ -88,6 +110,9 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
   const [section, setSection] = useState<Section>("overview");
   const [live, setLive] = useState<Live | null>(null);
   const [openLead, setOpenLead] = useState<Lead | null>(null);
+  const [openOrder, setOpenOrder] = useState<Order | null>(null);
+  const [lastUpdatedOrder, setLastUpdatedOrder] = useState<Order | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [openVisitor, setOpenVisitor] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Lead | null>(null);
   const [notifs, setNotifs] = useState<Notif[]>([]);
@@ -113,6 +138,7 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
 
   const go = useCallback((s: Section) => {
     setSection(s);
+    setMoreOpen(false);
     if (window.location.hash !== `#${s}`) history.pushState(null, "", `#${s}`);
     window.scrollTo({ top: 0 });
   }, []);
@@ -163,24 +189,30 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
       if (!json.success) return;
       setLive(json as Live);
 
-      const fresh: Lead[] = (json.newLeads || []).filter((l: Lead) => !seenAt.current || l.createdAt > seenAt.current);
+      const isNew = (at: string) => !seenAt.current || at > seenAt.current;
+      const freshLeads: Lead[] = (json.newLeads || []).filter((l: Lead) => isNew(l.createdAt));
+      const freshOrders: Order[] = (json.newOrders || []).filter((o: Order) => isNew(o.createdAt));
+      const fresh: Notif[] = [
+        ...freshOrders.map((o) => ({ kind: "order" as const, id: `o-${o.id}`, order: o, at: o.createdAt, read: false })),
+        ...freshLeads.map((l) => ({ kind: "lead" as const, id: `l-${l.id}`, lead: l, at: l.createdAt, read: false })),
+      ].sort((a, b) => (a.at < b.at ? 1 : -1));
       if (fresh.length) {
-        const items = fresh.map((l) => ({ id: l.id, lead: l, at: l.createdAt, read: false }));
+        const items = fresh;
         setNotifs((prev) => {
           const known = new Set(prev.map((p) => p.id));
           return [...items.filter((i) => !known.has(i.id)), ...prev].slice(0, 30);
         });
         if (!firstPoll.current) {
           setToasts((t) => [...items, ...t].slice(0, 3));
-          if (soundRef.current) playChime(audio);
+          if (soundRef.current) playChime(audio, freshOrders.length ? "order" : "lead");
           if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
-            for (const l of fresh.slice(0, 3)) {
-              new Notification(`Nouvelle demande — ${l.name}`, { body: l.summary, icon: "/icon.png", tag: l.id });
+            for (const n of fresh.slice(0, 3)) {
+              new Notification(n.kind === "order" ? "Nouvelle commande" : "Nouvelle demande", { body: `${notifTitle(n)} — ${notifBody(n)}`, icon: "/icon.png", tag: n.id });
             }
           }
           setLeadsRefresh((n) => n + 1);
         }
-        const newest = fresh.reduce((m, l) => (l.createdAt > m ? l.createdAt : m), seenAt.current || "");
+        const newest = fresh.reduce((m, n) => (n.at > m ? n.at : m), seenAt.current || "");
         seenAt.current = newest;
         try {
           localStorage.setItem(SEEN_KEY, newest);
@@ -226,7 +258,8 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
     setNotifs((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
     setToasts((t) => t.filter((x) => x.id !== n.id));
     setBellOpen(false);
-    setOpenLead(n.lead);
+    if (n.kind === "lead") setOpenLead(n.lead);
+    else setOpenOrder(n.order);
   };
 
   const logout = async () => {
@@ -236,7 +269,8 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
 
   const onlineCount = live?.online.length ?? 0;
   const newLeadCount = live?.newLeadCount ?? 0;
-  const badge = (id: Section) => (id === "leads" ? newLeadCount : id === "live" ? onlineCount : 0);
+  const newOrderCount = live?.newOrderCount ?? 0;
+  const badge = (id: Section) => (id === "leads" ? newLeadCount : id === "orders" ? newOrderCount : id === "live" ? onlineCount : 0);
 
   return (
     <div className="min-h-screen bg-[#f8f6f0] font-sans text-[#161513] antialiased">
@@ -377,10 +411,8 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
                         <button type="button" onClick={() => openFromNotif(n)} className="flex w-full gap-3 px-4 py-3 text-left hover:bg-[#faf8f5] cursor-pointer">
                           <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-[#c5a059]"}`} />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-xs font-semibold">
-                              {TYPE_META[n.lead.type]?.label} · {n.lead.name}
-                            </span>
-                            <span className="block truncate text-[11px] text-[#161513]/55">{n.lead.summary}</span>
+                            <span className="block text-xs font-semibold">{notifTitle(n)}</span>
+                            <span className="block truncate text-[11px] text-[#161513]/55">{notifBody(n)}</span>
                           </span>
                           <span className="text-[10px] text-[#161513]/40">{timeAgo(n.at)}</span>
                         </button>
@@ -403,7 +435,8 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
               votre ordinateur (avec la base de production dans <code className="rounded bg-white/70 px-1.5">.env</code>).
             </div>
           )}
-          {section === "overview" && <OverviewPanel onOpenLead={setOpenLead} onGo={go} />}
+          {section === "overview" && <OverviewPanel onOpenLead={setOpenLead} onOpenOrder={setOpenOrder} onGo={go} />}
+          {section === "orders" && <OrdersPanel onOpenOrder={setOpenOrder} refreshKey={leadsRefresh} lastUpdated={lastUpdatedOrder} />}
           {section === "leads" && <LeadsPanel onOpenLead={setOpenLead} refreshKey={leadsRefresh} lastUpdated={lastUpdated} />}
           {section === "visitors" && <VisitorsPanel onOpenVisitor={setOpenVisitor} />}
           {section === "live" && <LivePanel live={live} onOpenVisitor={setOpenVisitor} onOpenLead={setOpenLead} />}
@@ -419,7 +452,7 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
         aria-label="Administration"
       >
         <div className="grid grid-cols-6">
-          {NAV.map((n) => {
+          {NAV.filter((n) => ["overview", "leads", "orders", "visitors", "live"].includes(n.id)).map((n) => {
             const active = section === n.id;
             const b = badge(n.id);
             return (
@@ -443,12 +476,51 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
                     </span>
                   )}
                 </span>
-                <span className="max-w-full truncate px-0.5">{n.id === "overview" ? "Accueil" : n.label}</span>
+                <span className="max-w-full truncate px-0.5">{n.id === "overview" ? "Accueil" : n.id === "live" ? "Direct" : n.label}</span>
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium cursor-pointer ${
+              ["google", "account"].includes(section) ? "text-[#161513]" : "text-[#161513]/45"
+            }`}
+          >
+            <Icon d={I.more} className="h-5 w-5" />
+            Plus
+          </button>
         </div>
       </nav>
+
+      <AnimatePresence>
+        {moreOpen && (
+          <>
+            <motion.div className="fixed inset-0 z-[60] bg-[#161513]/30 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMoreOpen(false)} />
+            <motion.div
+              className="fixed inset-x-0 bottom-0 z-[61] rounded-t-3xl bg-white p-4 pb-8 shadow-2xl lg:hidden"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 36 }}
+            >
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#e5dfd5]" />
+              {[
+                { label: "Google Analytics & Search Console", icon: I.google, onClick: () => go("google") },
+                { label: "Compte & mot de passe", icon: I.account, onClick: () => go("account") },
+                { label: "Boutique & catalogue", icon: I.shop, onClick: () => (window.location.href = `/${locale}/admin/boutique`) },
+                { label: "Voir le site", icon: I.site, onClick: () => window.open(`/${locale}`, "_blank") },
+                { label: "Se déconnecter", icon: I.logout, onClick: logout },
+              ].map((item) => (
+                <button key={item.label} type="button" onClick={item.onClick} className="flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-sm hover:bg-[#faf8f5] cursor-pointer">
+                  <Icon d={item.icon} />
+                  {item.label}
+                </button>
+              ))}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* ---------------- Toasts ---------------- */}
       <div className="pointer-events-none fixed right-4 top-16 z-[80] flex w-[min(92vw,360px)] flex-col gap-2" aria-live="polite">
@@ -468,9 +540,11 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
                 <Icon d={I.bell} className="h-4 w-4" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c5a059]">Nouvelle demande</span>
-                <span className="block truncate text-sm font-semibold">{t.lead.name}</span>
-                <span className="block truncate text-[11px] text-[#faf8f5]/65">{t.lead.summary}</span>
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c5a059]">
+                  {t.kind === "order" ? "Nouvelle commande" : "Nouvelle demande"}
+                </span>
+                <span className="block truncate text-sm font-semibold">{t.kind === "order" ? `${t.order.firstName} ${t.order.lastName}` : t.lead.name}</span>
+                <span className="block truncate text-[11px] text-[#faf8f5]/65">{notifBody(t)}</span>
               </span>
             </motion.button>
           ))}
@@ -486,6 +560,18 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
         }}
         onOpenVisitor={(id) => {
           setOpenLead(null);
+          setOpenVisitor(id);
+        }}
+      />
+      <OrderDrawer
+        order={openOrder}
+        onClose={() => setOpenOrder(null)}
+        onUpdated={(o) => {
+          setOpenOrder(o);
+          setLastUpdatedOrder(o);
+        }}
+        onOpenVisitor={(id) => {
+          setOpenOrder(null);
           setOpenVisitor(id);
         }}
       />

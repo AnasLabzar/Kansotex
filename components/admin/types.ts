@@ -54,6 +54,45 @@ export type Overview = {
   leadsByStatus: Count[];
   latestLeads: Lead[];
   truncated: boolean;
+  browsers: Count[];
+  systems: Count[];
+  models: Count[];
+  orders: { count: number; revenue: number; pending: number; latest: Order[] };
+};
+
+export type OrderItem = { id?: string; name?: string; quantity?: number; price?: number; color?: string; isFabric?: boolean };
+
+export type Order = {
+  id: string;
+  reference: string;
+  status: string;
+  customerType: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  iceNumber: string | null;
+  address: string | null;
+  apartment: string | null;
+  city: string | null;
+  country: string | null;
+  shippingMethod: string | null;
+  notes: string | null;
+  paymentMethod: string;
+  items: OrderItem[];
+  itemsCount: number;
+  subtotal: number;
+  discount: number;
+  shippingCost: number;
+  total: number;
+  currency: string;
+  adminNotes: string | null;
+  visitorId: string | null;
+  source: string | null;
+  campaign: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type Visitor = {
@@ -80,6 +119,18 @@ export type Visitor = {
   phone: string | null;
   leadCount: number;
   createdAt: string;
+  userAgent: string | null;
+  browserVersion: string | null;
+  osVersion: string | null;
+  deviceModel: string | null;
+  screen: string | null;
+  connection: string | null;
+  timezone: string | null;
+  region: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  ip: string | null;
 };
 
 export type TrackEvent = {
@@ -107,10 +158,16 @@ export type Live = {
     lastSeenAt: string;
     current: { path: string; at: string; type: string } | null;
     leadCount: number;
+    model: string | null;
+    os: string;
+    browser: string;
+    timezone: string | null;
   }[];
   recent: TrackEvent[];
   newLeads: Lead[];
   newLeadCount: number;
+  newOrders: Order[];
+  newOrderCount: number;
 };
 
 export type AdminFlags = {
@@ -121,4 +178,4 @@ export type AdminFlags = {
   adminEmail: string | null;
 };
 
-export type Section = "overview" | "leads" | "visitors" | "live" | "google" | "account";
+export type Section = "overview" | "leads" | "orders" | "visitors" | "live" | "google" | "account";

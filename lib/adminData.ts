@@ -132,6 +132,10 @@ export async function getOverview(days: number) {
     db.orm.public.Lead.where((l) => l.createdAt.gte(r.from)).orderBy((l) => l.createdAt.desc()).all(),
     db.orm.public.Lead.where((l) => l.createdAt.gte(r.prevFrom)).where((l) => l.createdAt.lt(r.from)).select("id", "status").all(),
   ]);
+  const orders = await db.orm.public.ShopOrder.where((o) => o.createdAt.gte(r.from)).orderBy((o) => o.createdAt.desc()).all().then(
+    (rows) => rows,
+    () => [] as Awaited<ReturnType<typeof db.orm.public.ShopOrder.all>>
+  );
 
   const visitorIds = new Set(events.map((e) => e.visitorId));
   const visitors = visitorIds.size
@@ -188,6 +192,14 @@ export async function getOverview(days: number) {
   const pages = new Map<string, { v: number; s?: number }>();
   for (const e of pageViews) bump(pages, e.path.split("?")[0]);
 
+  const browsers = new Map<string, { v: number; s?: number }>();
+  const systems = new Map<string, { v: number; s?: number }>();
+  const models = new Map<string, { v: number; s?: number }>();
+  for (const v of visitors) {
+    bump(browsers, [v.browser, v.browserVersion?.split(".")[0]].filter(Boolean).join(" ") || "Inconnu");
+    bump(systems, [v.os, v.osVersion].filter(Boolean).join(" ") || "Inconnu");
+    if (v.deviceModel) bump(models, v.deviceModel);
+  }
   const devices = new Map<string, { v: number; s?: number }>();
   const countries = new Map<string, { v: number; s?: number }>();
   const cities = new Map<string, { v: number; s?: number }>();
@@ -257,6 +269,15 @@ export async function getOverview(days: number) {
     campaigns: topCounts(campaigns, 6),
     pages: topCounts(pages, 8),
     devices: topCounts(devices, 4),
+    browsers: topCounts(browsers, 6),
+    systems: topCounts(systems, 6),
+    models: topCounts(models, 6),
+    orders: {
+      count: orders.filter((o) => o.status !== "CANCELLED").length,
+      revenue: orders.filter((o) => o.status !== "CANCELLED").reduce((sum, o) => sum + (o.total || 0), 0),
+      pending: orders.filter((o) => o.status === "NEW").length,
+      latest: orders.slice(0, 5).map(toOrderRow),
+    },
     countries: topCounts(countries, 6),
     cities: topCounts(cities, 6),
     sizes: topCounts(sizes, 14),
@@ -340,6 +361,18 @@ export async function getLive(since: string | null) {
     db.orm.public.Lead.where((l) => l.createdAt.gt(sinceIso)).orderBy((l) => l.createdAt.desc()).limit(20).all(),
     db.orm.public.Lead.where({ status: "NEW" }).aggregate((a) => ({ n: a.count() })),
   ]);
+  let newOrders: OrderRow[] = [];
+  let newOrderCount = 0;
+  try {
+    const [o, c] = await Promise.all([
+      db.orm.public.ShopOrder.where((x) => x.createdAt.gt(sinceIso)).orderBy((x) => x.createdAt.desc()).limit(20).all(),
+      db.orm.public.ShopOrder.where({ status: "NEW" }).aggregate((a) => ({ n: a.count() })),
+    ]);
+    newOrders = o.map(toOrderRow);
+    newOrderCount = c.n;
+  } catch {
+    // orders table not created yet
+  }
 
   // Current page of each online visitor = their latest event
   const lastByVisitor = new Map<string, { path: string; at: string; type: string }>();
@@ -360,6 +393,10 @@ export async function getLive(since: string | null) {
       lastSeenAt: v.lastSeenAt,
       current: lastByVisitor.get(v.id) || null,
       leadCount: v.leadCount,
+      model: v.deviceModel,
+      os: [v.os, v.osVersion].filter(Boolean).join(" "),
+      browser: [v.browser, v.browserVersion].filter(Boolean).join(" "),
+      timezone: v.timezone,
     })),
     recent: recent.map((e) => ({
       id: e.id,
@@ -372,5 +409,104 @@ export async function getLive(since: string | null) {
     })),
     newLeads: newLeads.map(toLeadRow),
     newLeadCount: newCount.n,
+    newOrders,
+    newOrderCount,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Shop orders
+// ---------------------------------------------------------------------------
+
+export type OrderItem = { id?: string; name?: string; quantity?: number; price?: number; color?: string; isFabric?: boolean };
+
+export type OrderRow = {
+  id: string;
+  reference: string;
+  status: string;
+  customerType: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  iceNumber: string | null;
+  address: string | null;
+  apartment: string | null;
+  city: string | null;
+  country: string | null;
+  shippingMethod: string | null;
+  notes: string | null;
+  paymentMethod: string;
+  items: OrderItem[];
+  itemsCount: number;
+  subtotal: number;
+  discount: number;
+  shippingCost: number;
+  total: number;
+  currency: string;
+  adminNotes: string | null;
+  visitorId: string | null;
+  source: string | null;
+  campaign: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function toOrderRow(o: any): OrderRow {
+  let items: OrderItem[] = [];
+  try {
+    const v = JSON.parse(o.items || "[]");
+    items = Array.isArray(v) ? v : [];
+  } catch {
+    items = [];
+  }
+  return {
+    id: o.id,
+    reference: o.reference,
+    status: o.status,
+    customerType: o.customerType,
+    firstName: o.firstName,
+    lastName: o.lastName,
+    email: o.email ?? null,
+    phone: o.phone ?? null,
+    company: o.company ?? null,
+    iceNumber: o.iceNumber ?? null,
+    address: o.address ?? null,
+    apartment: o.apartment ?? null,
+    city: o.city ?? null,
+    country: o.country ?? null,
+    shippingMethod: o.shippingMethod ?? null,
+    notes: o.notes ?? null,
+    paymentMethod: o.paymentMethod,
+    items,
+    itemsCount: o.itemsCount ?? items.length,
+    subtotal: o.subtotal ?? 0,
+    discount: o.discount ?? 0,
+    shippingCost: o.shippingCost ?? 0,
+    total: o.total ?? 0,
+    currency: o.currency || "EUR",
+    adminNotes: o.adminNotes ?? null,
+    visitorId: o.visitorId ?? null,
+    source: o.source ?? null,
+    campaign: o.campaign ?? null,
+    createdAt: iso(o.createdAt),
+    updatedAt: iso(o.updatedAt),
+  };
+}
+
+export async function listOrders(opts: { status?: string; q?: string; limit?: number }) {
+  let q = db.orm.public.ShopOrder.orderBy((o) => o.createdAt.desc());
+  if (opts.status && opts.status !== "ALL") q = q.where({ status: opts.status as never });
+  const rows = await q.limit(Math.min(opts.limit || 500, 2000)).all();
+  let list = rows.map(toOrderRow);
+  if (opts.q) {
+    const needle = opts.q.toLowerCase();
+    list = list.filter((o) =>
+      [o.reference, o.firstName, o.lastName, o.email, o.phone, o.city, o.company].some((f) => f && f.toLowerCase().includes(needle))
+    );
+  }
+  const counts = await db.orm.public.ShopOrder.groupBy("status").aggregate((a) => ({ n: a.count() }));
+  return { orders: list, counts };
 }

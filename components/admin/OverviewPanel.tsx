@@ -21,7 +21,8 @@ import {
   timeAgo,
   TYPE_META,
 } from "./ui";
-import type { Lead, Overview } from "./types";
+import { money, OrderStatusPill } from "./ui";
+import type { Lead, Order, Overview } from "./types";
 
 const RANGES = [
   { value: 7, label: "7 j" },
@@ -34,7 +35,15 @@ function sourceName(s: string) {
   return k === "facebook" ? "Facebook / Meta" : k === "instagram" ? "Instagram" : k === "google" ? "Google" : k === "direct" ? "Accès direct" : s;
 }
 
-export function OverviewPanel({ onOpenLead, onGo }: { onOpenLead: (l: Lead) => void; onGo: (s: "leads" | "visitors" | "live") => void }) {
+export function OverviewPanel({
+  onOpenLead,
+  onOpenOrder,
+  onGo,
+}: {
+  onOpenLead: (l: Lead) => void;
+  onOpenOrder: (o: Order) => void;
+  onGo: (s: "leads" | "orders" | "visitors" | "live") => void;
+}) {
   const [days, setDays] = useState(30);
   const [tableView, setTableView] = useState(false);
   const { data, error, loading } = useApi<Overview>(`/api/admin/overview?days=${days}`, { refreshMs: 60_000 });
@@ -97,15 +106,25 @@ export function OverviewPanel({ onOpenLead, onGo }: { onOpenLead: (l: Lead) => v
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
+              { l: "Commandes", v: fmt(data.orders.count), go: true },
+              { l: "Chiffre d'affaires", v: money(data.orders.revenue), go: true },
+              { l: "Commandes à confirmer", v: fmt(data.orders.pending), go: true },
               { l: "Pages vues", v: fmt(data.kpis.pageViews) },
               { l: "Pages / visiteur", v: fmt(data.kpis.pagesPerVisitor, 1) },
               { l: "Clics WhatsApp", v: fmt(data.kpis.whatsapp) },
               { l: "Clics appel", v: fmt(data.kpis.calls) },
-            ].map((k) => (
-              <div key={k.l} className="flex items-center justify-between rounded-xl border border-[#e5dfd5] bg-white px-4 py-3">
+            ].map((k: { l: string; v: string; go?: boolean }) => (
+              <button
+                key={k.l}
+                type="button"
+                onClick={() => k.go && onGo("orders")}
+                className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left ${
+                  k.go ? "border-[#c5a059]/40 bg-[#fbf7ee] cursor-pointer hover:border-[#c5a059]" : "border-[#e5dfd5] bg-white cursor-default"
+                }`}
+              >
                 <span className="text-[11px] text-[#161513]/55">{k.l}</span>
-                <span className="font-termina text-sm tabular-nums">{k.v}</span>
-              </div>
+                <span className="font-sans text-sm font-bold tabular-nums">{k.v}</span>
+              </button>
             ))}
           </div>
 
@@ -165,6 +184,41 @@ export function OverviewPanel({ onOpenLead, onGo }: { onOpenLead: (l: Lead) => v
               </div>
             </Card>
           </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card title="Navigateurs">
+              <BarList items={data.browsers} valueLabel="Visit." />
+            </Card>
+            <Card title="Systèmes">
+              <BarList items={data.systems} valueLabel="Visit." />
+            </Card>
+            <Card title="Modèles de téléphone" subtitle="Android : modèle exact · iPhone : modèle masqué par Apple">
+              <BarList items={data.models} valueLabel="Visit." empty="Modèles collectés à partir de cette mise à jour" />
+            </Card>
+          </div>
+
+          {data.orders.latest.length > 0 && (
+            <Card title="Dernières commandes" padded={false} action={<Button onClick={() => onGo("orders")}>Toutes les commandes</Button>}>
+              <ul className="divide-y divide-[#efe9df]">
+                {data.orders.latest.map((o) => (
+                  <li key={o.id}>
+                    <button type="button" onClick={() => onOpenOrder(o)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-[#faf8f5] cursor-pointer">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">
+                          {o.firstName} {o.lastName}
+                        </span>
+                        <span className="block truncate font-mono text-[11px] text-[#161513]/50">
+                          {o.reference} · {o.itemsCount} article{o.itemsCount > 1 ? "s" : ""}
+                        </span>
+                      </span>
+                      <OrderStatusPill status={o.status} />
+                      <span className="w-24 text-right text-sm font-semibold tabular-nums">{money(o.total, o.currency)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card
             title="Dernières demandes"

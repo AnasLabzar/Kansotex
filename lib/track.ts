@@ -15,6 +15,40 @@ const THIRTEEN_MONTHS = 60 * 60 * 24 * 395;
 type QueuedEvent = { type: string; path: string; title?: string; referrer?: string; data?: Record<string, unknown>; at: number };
 
 let queue: QueuedEvent[] = [];
+let envCache: Record<string, unknown> | null = null;
+let envPromise: Promise<void> | null = null;
+const ENV_SENT_KEY = "ktx_env_sent";
+
+type NavigatorExtras = Navigator & {
+  connection?: { effectiveType?: string };
+  userAgentData?: { getHighEntropyValues: (hints: string[]) => Promise<Record<string, unknown>> };
+};
+
+/** Device details gathered once per session: screen, timezone, network and Client Hints. */
+function collectEnv(): Promise<void> {
+  if (envPromise) return envPromise;
+  envPromise = (async () => {
+    const nav = navigator as NavigatorExtras;
+    const env: Record<string, unknown> = {
+      screen: `${screen.width}×${screen.height}@${Math.round((window.devicePixelRatio || 1) * 10) / 10}x`,
+      viewport: `${window.innerWidth}×${window.innerHeight}`,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      connection: nav.connection?.effectiveType,
+    };
+    try {
+      if (nav.userAgentData) {
+        env.uaData = await Promise.race([
+          nav.userAgentData.getHighEntropyValues(["model", "platform", "platformVersion", "fullVersionList"]),
+          new Promise((r) => setTimeout(() => r(undefined), 800)),
+        ]);
+      }
+    } catch {
+      // Client Hints unavailable (Safari, Firefox)
+    }
+    envCache = env;
+  })();
+  return envPromise;
+}
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let newSessionPending = false;
 
@@ -94,11 +128,28 @@ function flush(useBeacon = false) {
   });
   newSessionPending = false;
 
-  const blob = new Blob([payload], { type: "application/json" });
+  // Attach device details once per session
+  let envSent = false;
+  try {
+    envSent = sessionStorage.getItem(ENV_SENT_KEY) === "1";
+  } catch {
+    // ignore
+  }
+  let withEnv = payload;
+  if (!envSent && envCache) {
+    withEnv = JSON.stringify({ ...JSON.parse(payload), env: envCache });
+    try {
+      sessionStorage.setItem(ENV_SENT_KEY, "1");
+    } catch {
+      // ignore
+    }
+  }
+
+  const blob = new Blob([withEnv], { type: "application/json" });
   if (useBeacon && navigator.sendBeacon) {
     navigator.sendBeacon("/api/track", blob);
   } else {
-    fetch("/api/track", { method: "POST", body: payload, keepalive: true, headers: { "Content-Type": "application/json" } }).catch(
+    fetch("/api/track", { method: "POST", body: withEnv, keepalive: true, headers: { "Content-Type": "application/json" } }).catch(
       () => undefined
     );
   }
@@ -106,7 +157,10 @@ function flush(useBeacon = false) {
 }
 
 function scheduleFlush() {
-  if (!flushTimer) flushTimer = setTimeout(() => flush(), 2500);
+  if (!flushTimer) {
+    void collectEnv();
+    flushTimer = setTimeout(() => flush(), 2500);
+  }
 }
 
 /** Record an event (no-op without consent). */

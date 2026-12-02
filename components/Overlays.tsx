@@ -23,9 +23,9 @@ export function Overlays() {
       setLoading(false);
     }, 1500);
 
-    // Show promo popup after 4 seconds
+    // Show promo popup after 4 seconds (never on ad landing pages: it would cover the form)
     const promoTimer = setTimeout(() => {
-      if (!localStorage.getItem("promo_closed")) {
+      if (!window.location.pathname.includes("/demande-lit") && !localStorage.getItem("promo_closed")) {
         setShowPromo(true);
       }
     }, 4000);

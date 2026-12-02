@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, countryName, deviceLabel, Empty, eventLabel, PageTitle, prettyPath, SourceBadge, StatusPill, timeAgo, TYPE_META } from "./ui";
+import { Card, localTime, countryName, deviceLabel, Empty, eventLabel, PageTitle, prettyPath, SourceBadge, StatusPill, timeAgo, TYPE_META } from "./ui";
 import { visitorName } from "./VisitorsPanel";
 import type { Lead, Live } from "./types";
 
@@ -61,7 +61,8 @@ export function LivePanel({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{visitorName(o)}</span>
                       <span className="block truncate text-[11px] text-[#161513]/55">
-                        {o.current ? prettyPath(o.current.path) : "—"} · {deviceLabel(o.device)} · {[o.city, countryName(o.country)].filter(Boolean).join(", ")}
+                        {o.current ? prettyPath(o.current.path) : "—"} · {o.model || deviceLabel(o.device)} · {[o.city, countryName(o.country)].filter(Boolean).join(", ")}
+                        {localTime(o.timezone) ? ` · ${localTime(o.timezone)} chez lui` : ""}
                       </span>
                     </span>
                     <SourceBadge source={o.source} />
