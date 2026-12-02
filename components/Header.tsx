@@ -8,7 +8,7 @@ import Image from "next/image";
 import { nav } from "@/lib/content";
 import { useCart } from "@/lib/CartContext";
 import { useSession } from "@/lib/SessionContext";
-import { logout } from "@/lib/session";
+import { logout } from "@/lib/sessionActions";
 import { SearchBar } from "./SearchBar";
 import { CurrencySelector } from "./CurrencySelector";
 import { NavbarRightActions } from "./NavbarRightActions";

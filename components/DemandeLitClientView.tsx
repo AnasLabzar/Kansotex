@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { NavbarRightActions } from "@/components/NavbarRightActions";
 import { LuxuryMenuOverlay } from "@/components/LuxuryMenuOverlay";
 import { trackMetaLead } from "@/lib/metaPixel";
+import { track } from "@/lib/track";
 
 // =============================================================================
 // CONFIG
@@ -235,6 +236,7 @@ export function DemandeLitClientView() {
   };
 
   const go = (n: number) => {
+    if (n > step) track("form_step", { form: "demande_lit", step: n, sizes: sizes.length });
     setError(null);
     setDir(n > step ? 1 : -1);
     setStep(n);
@@ -294,6 +296,36 @@ export function DemandeLitClientView() {
       _honey: "",
     };
     if (email.trim()) payload._replyto = email.trim();
+
+    // Store the lead in the Kansotex database (admin dashboard), in parallel with the email
+    fetch("/api/leads", {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reference: ref,
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim() || null,
+        city: city.trim() || null,
+        message: message.trim() || null,
+        summary: [sizeLabels.join(", "), productLabels.join(", ")].filter(Boolean).join(" · "),
+        details: {
+          sizes: sizeLabels,
+          mattressHeight: heightClean ? `${heightClean} cm` : null,
+          products: productLabels,
+          beds,
+          usage: usageLabel,
+          language: locale,
+        },
+        source: tracking.current.utm_source || (tracking.current.fbclid ? "facebook" : null),
+        medium: tracking.current.utm_medium || null,
+        campaign: tracking.current.utm_campaign || null,
+        adContent: tracking.current.utm_content || null,
+        page: window.location.origin + window.location.pathname,
+      }),
+    }).catch(() => undefined);
+    track("form_step", { form: "demande_lit", step: "submit" }, { immediate: true });
 
     try {
       // keepalive: the request survives even if the visitor leaves the page

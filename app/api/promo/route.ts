@@ -1,9 +1,13 @@
+import { requireAdmin } from "@/lib/adminGuard";
 import { NextResponse } from "next/server";
 import { getAllPromos, createPromoCode, togglePromoStatus, deletePromo } from "@/lib/promos";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const promos = getAllPromos();
     return NextResponse.json({ success: true, promos });
@@ -13,6 +17,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const { code, discountPercent, description } = body;
@@ -37,6 +44,9 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const { id } = body;
@@ -57,6 +67,9 @@ export async function PUT(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");

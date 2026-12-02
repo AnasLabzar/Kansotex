@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
+import { readConsent, writeConsent } from "@/lib/consent";
 
 export function Overlays() {
+  const pathname = usePathname();
+  const isAdmin = !!pathname?.includes("/admin");
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [showPromo, setShowPromo] = useState(false);
@@ -25,17 +30,20 @@ export function Overlays() {
       }
     }, 4000);
 
-    // Show cookies after 2 seconds
+    // Show the consent banner after 2 seconds until the visitor makes a choice
     const cookieTimer = setTimeout(() => {
-      if (!localStorage.getItem("cookies_accepted")) {
+      if (readConsent() === null) {
         setShowCookies(true);
       }
     }, 2000);
+    const reopen = () => setShowCookies(true);
+    window.addEventListener("ktx-consent-open", reopen);
 
     return () => {
       clearTimeout(loadTimer);
       clearTimeout(promoTimer);
       clearTimeout(cookieTimer);
+      window.removeEventListener("ktx-consent-open", reopen);
     };
   }, []);
 
@@ -46,8 +54,16 @@ export function Overlays() {
 
   const acceptCookies = () => {
     setShowCookies(false);
-    localStorage.setItem("cookies_accepted", "true");
+    writeConsent("all");
   };
+
+  const refuseCookies = () => {
+    setShowCookies(false);
+    writeConsent("essential");
+  };
+
+  // No loader, promo or cookie banner inside the back-office
+  if (isAdmin) return null;
 
   return (
     <>
@@ -79,11 +95,12 @@ export function Overlays() {
         <div className="bg-[#1c1b19] px-6 py-5 shadow-[0_-10px_40px_rgba(0,0,0,0.2)] md:px-12">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 md:flex-row">
             <p className="font-sans text-[13px] font-light text-[#f3eee6]/80 text-center md:text-left">
-              Nous utilisons des cookies pour améliorer votre expérience, analyser notre trafic et personnaliser le contenu. 
-              En continuant à naviguer, vous acceptez notre politique.
+              Avec votre accord, nous utilisons des cookies de mesure d&apos;audience et publicitaires (Google Analytics, Meta)
+              pour comprendre comment le site est utilisé et améliorer nos services. Vous pouvez refuser sans conséquence sur votre navigation.{" "}
+              <Link href="/fr/confidentialite" className="underline underline-offset-2 hover:text-[#f3eee6]">En savoir plus</Link>
             </p>
             <div className="flex gap-4 shrink-0 w-full md:w-auto justify-center">
-              <button onClick={() => setShowCookies(false)} className="font-termina text-[10px] font-bold uppercase tracking-widest text-[#f3eee6]/50 transition-colors hover:text-[#f3eee6]">
+              <button onClick={refuseCookies} className="font-termina text-[10px] font-bold uppercase tracking-widest text-[#f3eee6]/50 transition-colors hover:text-[#f3eee6]">
                 Refuser
               </button>
               <button onClick={acceptCookies} className="bg-[#f3eee6] px-8 py-3 font-termina text-[10px] font-bold uppercase tracking-widest text-[#1c1b19] transition-transform hover:scale-105">

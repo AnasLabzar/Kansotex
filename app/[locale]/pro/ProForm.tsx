@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { loginAsPro, logout } from "@/lib/session";
+import { logout } from "@/lib/sessionActions";
 import { requestOtp, verifyOtpAndLogin, completeSignupAndLogin } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 
@@ -36,13 +36,6 @@ export default function ProForm() {
     }, 1000);
     return () => clearInterval(timer);
   }, [resendCooldown]);
-
-  // Pour la démo, on simule une connexion immédiate au clic sur un bouton spécial
-  const handleDemoLogin = async (role: "ARCHITECT" | "DECORATOR", discount: number) => {
-    setIsLoading(true);
-    await loginAsPro(role, discount);
-    window.location.href = "/pro";
-  };
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,6 +120,8 @@ export default function ProForm() {
       const res = await completeSignupAndLogin(email, signupData);
       if (res.success) {
         window.location.href = "/pro";
+      } else {
+        setError(res.error || "Erreur lors de la création du compte.");
       }
     } catch (err) {
       setError("Erreur lors de la création du compte.");
@@ -138,16 +133,6 @@ export default function ProForm() {
   return (
     <div className="relative">
       
-      {/* Dev Badge pour la démo */}
-      <div className="absolute -top-12 right-0 flex gap-2">
-        <button 
-          onClick={() => handleDemoLogin("ARCHITECT", 0.20)}
-          className="text-[9px] uppercase tracking-wider font-termina bg-[#f3eee6]/10 hover:bg-[#f3eee6]/20 text-[#f3eee6] px-3 py-1.5 rounded border border-[#f3eee6]/20 transition-colors"
-        >
-          Démo: Login Rapide Architecte
-        </button>
-      </div>
-
       <div className="mb-10">
         <h2 className="font-termina text-xl uppercase tracking-[0.15em] mb-2">Espace Professionnel</h2>
         <p className="font-poppins text-sm text-[#f3eee6]/60 font-light">

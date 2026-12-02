@@ -3,6 +3,7 @@ import { sendEmail } from "@/lib/mailer";
 import ContactEmail from "@/emails/ContactEmail";
 import { verifyAntiBotProtection } from "@/lib/antispam";
 import React from "react";
+import { saveLead, consentedVisitorId } from "@/lib/tracking";
 
 export async function POST(req: Request) {
   try {
@@ -45,6 +46,19 @@ export async function POST(req: Request) {
     const destination = process.env.EMAIL_CONTACT_DEST || "contact@kansotex.com";
 
     // Send the email to the contact address
+    // Keep a copy in the admin dashboard (never blocks the email)
+    await saveLead({
+      type: "CONTACT",
+      name,
+      email,
+      phone: phone || null,
+      summary: subject ? `Contact · ${subject}` : "Message de contact",
+      details: { subject: subject || null },
+      message: finalMessage,
+      landingPage: req.headers.get("referer"),
+      visitorId: consentedVisitorId(req),
+    });
+
     const result = await sendEmail({
       to: destination,
       replyTo: email, // So Kansotex can click 'Reply' and reply directly to the customer

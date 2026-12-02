@@ -1,9 +1,13 @@
+import { requireAdmin } from "@/lib/adminGuard";
 import { NextResponse } from "next/server";
 import { LLMRouter } from "@/lib/agency/llm/llmRouter";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const stats = LLMRouter.getStats();
     return NextResponse.json({

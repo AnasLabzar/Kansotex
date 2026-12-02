@@ -2,7 +2,8 @@
 
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { hasAnalyticsConsent, onConsentChange } from "@/lib/consent";
 import { META_PIXEL_ID, metaPageview } from "@/lib/metaPixel";
 
 /**
@@ -26,7 +27,14 @@ function MetaPixelRouteTracker() {
 }
 
 export function MetaPixel() {
-  if (!META_PIXEL_ID) return null;
+  // The pixel only loads once the visitor accepted cookies
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    queueMicrotask(() => setAllowed(hasAnalyticsConsent()));
+    return onConsentChange((v) => setAllowed(v === "all"));
+  }, []);
+
+  if (!META_PIXEL_ID || !allowed) return null;
 
   return (
     <>
@@ -49,16 +57,6 @@ fbq('track', 'PageView');
           `,
         }}
       />
-      <noscript>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          height="1"
-          width="1"
-          style={{ display: "none" }}
-          alt=""
-          src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
-        />
-      </noscript>
       <Suspense fallback={null}>
         <MetaPixelRouteTracker />
       </Suspense>

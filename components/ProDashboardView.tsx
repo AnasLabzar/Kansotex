@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useCurrency, type CurrencyCode } from "@/lib/CurrencyContext";
-import { loginAsPro, type SessionData } from "@/lib/session";
+import type { SessionData } from "@/lib/session";
 import { LuxuryMenuOverlay } from "@/components/LuxuryMenuOverlay";
 import { NavbarRightActions } from "@/components/NavbarRightActions";
 import { motion, AnimatePresence } from "framer-motion";
@@ -477,11 +477,8 @@ export function ProDashboardView({ session }: ProDashboardViewProps) {
       setCompanyName("Atelier Intérieurs & Décoration");
       setUserName("Sara Tazi");
     }
-    try {
-      await loginAsPro(role, discount);
-    } catch {
-      // non-blocking
-    }
+    // Display-only preview: the real tier comes from the signed session set at login.
+    void discount;
   };
 
   // Export CSV

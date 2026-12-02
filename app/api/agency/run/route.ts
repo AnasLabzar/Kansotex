@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/adminGuard";
 import { NextResponse } from "next/server";
 import { WorkflowGraph } from "@/lib/agency/engine/workflowGraph";
 import { EvaluationLoop } from "@/lib/agency/evolution/evaluationLoop";
@@ -6,6 +7,9 @@ import { TelemetryIngestor } from "@/lib/agency/evolution/telemetryIngestor";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = await req.json().catch(() => ({}));
     const request = body.request || "Launch a Pinterest Ads campaign for our new luxury bed sheets";
@@ -28,6 +32,9 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const metrics = await TelemetryIngestor.fetchLatestMetrics();
     const activePatches = EvaluationLoop.getAllActivePatches();

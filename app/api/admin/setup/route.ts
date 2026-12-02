@@ -1,98 +1,53 @@
 import { NextResponse } from "next/server";
-import { db } from "@/prisma/db";
 import crypto from "crypto";
+import { db } from "@/prisma/db";
+import { hashPassword, passwordProblem } from "@/lib/crypto-auth";
 
 export const dynamic = "force-dynamic";
 
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.pbkdf2Sync(password, salt, 1000, 64, "sha512").toString("hex");
-  return `${salt}:${hash}`;
+/**
+ * Emergency admin password reset.
+ * Disabled unless ADMIN_RESET_TOKEN (32+ chars) is set in the environment.
+ *
+ *   POST /api/admin/setup
+ *   { "token": "<ADMIN_RESET_TOKEN>", "email": "admin@kansotex.com", "newPassword": "..." }
+ *
+ * Remove ADMIN_RESET_TOKEN from Vercel once the reset is done.
+ */
+export async function POST(req: Request) {
+  const expected = process.env.ADMIN_RESET_TOKEN;
+  if (!expected || expected.length < 32) {
+    return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
+  }
+
+  try {
+    const { token, email, newPassword } = await req.json();
+    const a = Buffer.from(String(token || ""));
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      await new Promise((r) => setTimeout(r, 1000));
+      return NextResponse.json({ success: false, error: "Non autorisé." }, { status: 401 });
+    }
+
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const problem = passwordProblem(String(newPassword || ""));
+    if (!cleanEmail || problem) {
+      return NextResponse.json({ success: false, error: problem || "Email requis." }, { status: 400 });
+    }
+
+    const user = await db.orm.public.User.where({ email: cleanEmail }).first();
+    if (!user || user.role !== "ADMIN") {
+      return NextResponse.json({ success: false, error: "Compte administrateur introuvable." }, { status: 404 });
+    }
+
+    await db.orm.public.User.where({ email: cleanEmail }).update({ passwordHash: hashPassword(String(newPassword)) });
+    return NextResponse.json({ success: true, message: "Mot de passe administrateur réinitialisé." });
+  } catch (error) {
+    console.error("Admin reset error:", error);
+    return NextResponse.json({ success: false, error: "Erreur serveur." }, { status: 500 });
+  }
 }
 
 export async function GET() {
-  try {
-    const adminPassword = "KansotexAdmin2026!";
-    const hashedPassword = hashPassword(adminPassword);
-
-    // 1. Check if admin@kansotex.com exists
-    const existingAdmin = await db.orm.public.User.where({ email: "admin@kansotex.com" }).first();
-
-    let adminResult;
-    if (existingAdmin) {
-      await db.orm.public.User.where({ email: "admin@kansotex.com" }).update({
-        role: "ADMIN" as any,
-        isVerifiedPro: true,
-        tradeDiscount: 0.35,
-        passwordHash: hashedPassword,
-        firstName: "Directeur",
-        lastName: "Général Kansotex",
-        companyName: "Kansotex Marrakech — Siège & Ateliers",
-      });
-      adminResult = "Updated existing admin@kansotex.com";
-    } else {
-      await db.orm.public.User.create({
-        email: "admin@kansotex.com",
-        passwordHash: hashedPassword,
-        firstName: "Directeur",
-        lastName: "Général Kansotex",
-        role: "ADMIN" as any,
-        companyName: "Kansotex Marrakech — Siège & Ateliers",
-        isVerifiedPro: true,
-        tradeDiscount: 0.35,
-        siret: "RC94821",
-      });
-      adminResult = "Created new admin@kansotex.com";
-    }
-
-    // 2. Also grant ADMIN role & password to principeanas80@gmail.com so Anas can also log in
-    const anasUser = await db.orm.public.User.where({ email: "principeanas80@gmail.com" }).first();
-    let anasResult = "Not found";
-    if (anasUser) {
-      await db.orm.public.User.where({ email: "principeanas80@gmail.com" }).update({
-        role: "ADMIN" as any,
-        isVerifiedPro: true,
-        passwordHash: hashedPassword,
-      });
-      anasResult = "Updated principeanas80@gmail.com with ADMIN role & password";
-    }
-
-    const allUsers = await db.orm.public.User.all();
-
-    return NextResponse.json({
-      success: true,
-      adminResult,
-      anasResult,
-      credentials: {
-        adminAccount: {
-          email: "admin@kansotex.com",
-          password: adminPassword,
-          role: "ADMIN",
-          isVerifiedPro: true,
-        },
-        userAccountAdminAccess: {
-          email: "principeanas80@gmail.com",
-          password: adminPassword,
-          role: "ADMIN",
-          isVerifiedPro: true,
-        },
-      },
-      currentUsersCount: allUsers.length,
-      users: allUsers.map((u: any) => ({
-        id: u.id,
-        email: u.email,
-        role: u.role,
-        isVerifiedPro: u.isVerifiedPro,
-        firstName: u.firstName,
-        lastName: u.lastName,
-        hasPassword: !!u.passwordHash,
-      })),
-    });
-  } catch (error: any) {
-    console.error("Admin setup error:", error);
-    return NextResponse.json(
-      { success: false, error: error.message, stack: error.stack },
-      { status: 500 }
-    );
-  }
+  return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
 }

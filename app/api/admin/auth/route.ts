@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
-import { verifyPassword } from "@/lib/crypto-auth";
-import { getSession, loginAsAdmin, logout } from "@/lib/session";
+import { verifyPassword, hashPassword, needsRehash, passwordProblem } from "@/lib/crypto-auth";
+import { getSession, loginAsAdmin, clearSession } from "@/lib/session";
+
+const slowDown = () => new Promise((r) => setTimeout(r, 700));
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,8 @@ export async function GET() {
     }
     return NextResponse.json({ authenticated: true, user: session });
   } catch (error: any) {
-    return NextResponse.json({ authenticated: false, error: error.message }, { status: 500 });
+    console.error("Admin auth check error:", error);
+    return NextResponse.json({ authenticated: false }, { status: 500 });
   }
 }
 
@@ -23,8 +26,25 @@ export async function POST(req: Request) {
     const { action, email, password } = body;
 
     if (action === "logout") {
-      await logout();
+      await clearSession();
       return NextResponse.json({ success: true, message: "Déconnexion réussie." });
+    }
+
+    if (action === "change_password") {
+      const session = await getSession();
+      if (!session || session.role !== "ADMIN" || !session.email) {
+        return NextResponse.json({ success: false, error: "Non autorisé." }, { status: 401 });
+      }
+      const { currentPassword, newPassword } = body;
+      const admin = await db.orm.public.User.where({ email: session.email }).first();
+      if (!admin || !verifyPassword(String(currentPassword || ""), admin.passwordHash)) {
+        await slowDown();
+        return NextResponse.json({ success: false, error: "Mot de passe actuel incorrect." }, { status: 401 });
+      }
+      const problem = passwordProblem(String(newPassword || ""));
+      if (problem) return NextResponse.json({ success: false, error: problem }, { status: 400 });
+      await db.orm.public.User.where({ email: session.email }).update({ passwordHash: hashPassword(String(newPassword)) });
+      return NextResponse.json({ success: true, message: "Mot de passe mis à jour." });
     }
 
     if (!email || !password) {
@@ -38,6 +58,7 @@ export async function POST(req: Request) {
     const user = await db.orm.public.User.where({ email: cleanEmail }).first();
 
     if (!user) {
+      await slowDown();
       return NextResponse.json(
         { success: false, error: "Identifiants incorrects ou compte introuvable." },
         { status: 401 }
@@ -53,10 +74,20 @@ export async function POST(req: Request) {
 
     const isValid = verifyPassword(password, user.passwordHash);
     if (!isValid) {
+      await slowDown();
       return NextResponse.json(
         { success: false, error: "Mot de passe incorrect." },
         { status: 401 }
       );
+    }
+
+    // Upgrade legacy password hashes transparently
+    if (needsRehash(user.passwordHash)) {
+      try {
+        await db.orm.public.User.where({ email: cleanEmail }).update({ passwordHash: hashPassword(password) });
+      } catch {
+        // Non-blocking
+      }
     }
 
     // Set Admin session cookie
@@ -81,13 +112,13 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error("Admin auth error:", error);
     return NextResponse.json(
-      { success: false, error: error.message || "Erreur interne" },
+      { success: false, error: "Erreur interne" },
       { status: 500 }
     );
   }
 }
 
 export async function DELETE() {
-  await logout();
+  await clearSession();
   return NextResponse.json({ success: true, message: "Session terminée." });
 }

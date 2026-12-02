@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'cdf5916f05f3c60bccfa95fa558afe218024a946779dc5989b2c617171e0aa39'>;
+  StorageHashBase<'46a9e6297bcbeb79c7f117b109c763ff0fee6cd5babad60068040745ff449cc8'>;
 export type ExecutionHash =
-  ExecutionHashBase<'b57369726cf2f96b8975525143dc5d1c0f55f0f7c08110a4a65cdceab7f910d3'>;
+  ExecutionHashBase<'eb1153944aaa6b1342994e39386e198deab1016ba34dbde1a061f666d36e1fd7'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -265,6 +265,28 @@ export type FieldOutputTypes = {
       readonly stockLength: CodecTypes['pg/float8@1']['output'];
       readonly variantId: CodecTypes['pg/text@1']['output'];
     };
+    readonly Lead: {
+      readonly adContent: CodecTypes['pg/text@1']['output'] | null;
+      readonly campaign: CodecTypes['pg/text@1']['output'] | null;
+      readonly city: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly details: CodecTypes['pg/text@1']['output'];
+      readonly email: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly landingPage: CodecTypes['pg/text@1']['output'] | null;
+      readonly medium: CodecTypes['pg/text@1']['output'] | null;
+      readonly message: CodecTypes['pg/text@1']['output'] | null;
+      readonly name: CodecTypes['pg/text@1']['output'];
+      readonly notes: CodecTypes['pg/text@1']['output'] | null;
+      readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly reference: CodecTypes['pg/text@1']['output'];
+      readonly source: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: 'NEW' | 'CONTACTED' | 'QUOTED' | 'WON' | 'LOST' | 'SPAM';
+      readonly summary: CodecTypes['pg/text@1']['output'];
+      readonly type: 'DEMANDE_LIT' | 'DEVIS' | 'CONTACT' | 'NEWSLETTER';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly visitorId: CodecTypes['pg/text@1']['output'] | null;
+    };
     readonly Order: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
@@ -326,6 +348,17 @@ export type FieldOutputTypes = {
       readonly status: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED';
       readonly userId: CodecTypes['pg/text@1']['output'];
     };
+    readonly TrackEvent: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly data: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly path: CodecTypes['pg/text@1']['output'];
+      readonly referrer: CodecTypes['pg/text@1']['output'] | null;
+      readonly sessionId: CodecTypes['pg/text@1']['output'];
+      readonly title: CodecTypes['pg/text@1']['output'] | null;
+      readonly type: CodecTypes['pg/text@1']['output'];
+      readonly visitorId: CodecTypes['pg/text@1']['output'];
+    };
     readonly User: {
       readonly companyName: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -341,11 +374,37 @@ export type FieldOutputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
     readonly VerificationToken: {
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
       readonly code: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
       readonly expiresAt: CodecTypes['pg/text@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+    };
+    readonly Visitor: {
+      readonly browser: CodecTypes['pg/text@1']['output'] | null;
+      readonly city: CodecTypes['pg/text@1']['output'] | null;
+      readonly country: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly device: CodecTypes['pg/text@1']['output'] | null;
+      readonly email: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstCampaign: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstContent: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstMedium: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstReferrer: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstSource: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly landingPage: CodecTypes['pg/text@1']['output'] | null;
+      readonly language: CodecTypes['pg/text@1']['output'] | null;
+      readonly lastCampaign: CodecTypes['pg/text@1']['output'] | null;
+      readonly lastSeenAt: CodecTypes['pg/text@1']['output'];
+      readonly lastSource: CodecTypes['pg/text@1']['output'] | null;
+      readonly leadCount: CodecTypes['pg/int4@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'] | null;
+      readonly os: CodecTypes['pg/text@1']['output'] | null;
+      readonly pageViews: CodecTypes['pg/int4@1']['output'];
+      readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly sessions: CodecTypes['pg/int4@1']['output'];
     };
   };
 };
@@ -366,6 +425,28 @@ export type FieldInputTypes = {
       readonly stockLength: CodecTypes['pg/float8@1']['input'];
       readonly variantId: CodecTypes['pg/text@1']['input'];
     };
+    readonly Lead: {
+      readonly adContent: CodecTypes['pg/text@1']['input'] | null;
+      readonly campaign: CodecTypes['pg/text@1']['input'] | null;
+      readonly city: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly details: CodecTypes['pg/text@1']['input'];
+      readonly email: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly landingPage: CodecTypes['pg/text@1']['input'] | null;
+      readonly medium: CodecTypes['pg/text@1']['input'] | null;
+      readonly message: CodecTypes['pg/text@1']['input'] | null;
+      readonly name: CodecTypes['pg/text@1']['input'];
+      readonly notes: CodecTypes['pg/text@1']['input'] | null;
+      readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly reference: CodecTypes['pg/text@1']['input'];
+      readonly source: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: 'NEW' | 'CONTACTED' | 'QUOTED' | 'WON' | 'LOST' | 'SPAM';
+      readonly summary: CodecTypes['pg/text@1']['input'];
+      readonly type: 'DEMANDE_LIT' | 'DEVIS' | 'CONTACT' | 'NEWSLETTER';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly visitorId: CodecTypes['pg/text@1']['input'] | null;
+    };
     readonly Order: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
@@ -427,6 +508,17 @@ export type FieldInputTypes = {
       readonly status: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED';
       readonly userId: CodecTypes['pg/text@1']['input'];
     };
+    readonly TrackEvent: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly data: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly path: CodecTypes['pg/text@1']['input'];
+      readonly referrer: CodecTypes['pg/text@1']['input'] | null;
+      readonly sessionId: CodecTypes['pg/text@1']['input'];
+      readonly title: CodecTypes['pg/text@1']['input'] | null;
+      readonly type: CodecTypes['pg/text@1']['input'];
+      readonly visitorId: CodecTypes['pg/text@1']['input'];
+    };
     readonly User: {
       readonly companyName: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -442,11 +534,37 @@ export type FieldInputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly VerificationToken: {
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
       readonly code: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
       readonly expiresAt: CodecTypes['pg/text@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+    };
+    readonly Visitor: {
+      readonly browser: CodecTypes['pg/text@1']['input'] | null;
+      readonly city: CodecTypes['pg/text@1']['input'] | null;
+      readonly country: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly device: CodecTypes['pg/text@1']['input'] | null;
+      readonly email: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstCampaign: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstContent: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstMedium: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstReferrer: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstSource: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly landingPage: CodecTypes['pg/text@1']['input'] | null;
+      readonly language: CodecTypes['pg/text@1']['input'] | null;
+      readonly lastCampaign: CodecTypes['pg/text@1']['input'] | null;
+      readonly lastSeenAt: CodecTypes['pg/text@1']['input'];
+      readonly lastSource: CodecTypes['pg/text@1']['input'] | null;
+      readonly leadCount: CodecTypes['pg/int4@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'] | null;
+      readonly os: CodecTypes['pg/text@1']['input'] | null;
+      readonly pageViews: CodecTypes['pg/int4@1']['input'];
+      readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly sessions: CodecTypes['pg/int4@1']['input'];
     };
   };
 };
@@ -466,6 +584,28 @@ export type StorageColumnTypes = {
       readonly lotNumber: CodecTypes['pg/text@1']['output'];
       readonly stockLength: CodecTypes['pg/float8@1']['output'];
       readonly variantId: CodecTypes['pg/text@1']['output'];
+    };
+    readonly Lead: {
+      readonly adContent: CodecTypes['pg/text@1']['output'] | null;
+      readonly campaign: CodecTypes['pg/text@1']['output'] | null;
+      readonly city: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly details: CodecTypes['pg/text@1']['output'];
+      readonly email: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly landingPage: CodecTypes['pg/text@1']['output'] | null;
+      readonly medium: CodecTypes['pg/text@1']['output'] | null;
+      readonly message: CodecTypes['pg/text@1']['output'] | null;
+      readonly name: CodecTypes['pg/text@1']['output'];
+      readonly notes: CodecTypes['pg/text@1']['output'] | null;
+      readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly reference: CodecTypes['pg/text@1']['output'];
+      readonly source: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: 'NEW' | 'CONTACTED' | 'QUOTED' | 'WON' | 'LOST' | 'SPAM';
+      readonly summary: CodecTypes['pg/text@1']['output'];
+      readonly type: 'DEMANDE_LIT' | 'DEVIS' | 'CONTACT' | 'NEWSLETTER';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly visitorId: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly Order: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -528,6 +668,17 @@ export type StorageColumnTypes = {
       readonly status: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED';
       readonly userId: CodecTypes['pg/text@1']['output'];
     };
+    readonly TrackEvent: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly data: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly path: CodecTypes['pg/text@1']['output'];
+      readonly referrer: CodecTypes['pg/text@1']['output'] | null;
+      readonly sessionId: CodecTypes['pg/text@1']['output'];
+      readonly title: CodecTypes['pg/text@1']['output'] | null;
+      readonly type: CodecTypes['pg/text@1']['output'];
+      readonly visitorId: CodecTypes['pg/text@1']['output'];
+    };
     readonly User: {
       readonly companyName: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -543,11 +694,37 @@ export type StorageColumnTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
     readonly VerificationToken: {
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
       readonly code: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
       readonly expiresAt: CodecTypes['pg/text@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+    };
+    readonly Visitor: {
+      readonly browser: CodecTypes['pg/text@1']['output'] | null;
+      readonly city: CodecTypes['pg/text@1']['output'] | null;
+      readonly country: CodecTypes['pg/text@1']['output'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly device: CodecTypes['pg/text@1']['output'] | null;
+      readonly email: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstCampaign: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstContent: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstMedium: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstReferrer: CodecTypes['pg/text@1']['output'] | null;
+      readonly firstSource: CodecTypes['pg/text@1']['output'] | null;
+      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly landingPage: CodecTypes['pg/text@1']['output'] | null;
+      readonly language: CodecTypes['pg/text@1']['output'] | null;
+      readonly lastCampaign: CodecTypes['pg/text@1']['output'] | null;
+      readonly lastSeenAt: CodecTypes['pg/text@1']['output'];
+      readonly lastSource: CodecTypes['pg/text@1']['output'] | null;
+      readonly leadCount: CodecTypes['pg/int4@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'] | null;
+      readonly os: CodecTypes['pg/text@1']['output'] | null;
+      readonly pageViews: CodecTypes['pg/int4@1']['output'];
+      readonly phone: CodecTypes['pg/text@1']['output'] | null;
+      readonly sessions: CodecTypes['pg/int4@1']['output'];
     };
   };
 };
@@ -567,6 +744,28 @@ export type StorageColumnInputTypes = {
       readonly lotNumber: CodecTypes['pg/text@1']['input'];
       readonly stockLength: CodecTypes['pg/float8@1']['input'];
       readonly variantId: CodecTypes['pg/text@1']['input'];
+    };
+    readonly Lead: {
+      readonly adContent: CodecTypes['pg/text@1']['input'] | null;
+      readonly campaign: CodecTypes['pg/text@1']['input'] | null;
+      readonly city: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly details: CodecTypes['pg/text@1']['input'];
+      readonly email: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly landingPage: CodecTypes['pg/text@1']['input'] | null;
+      readonly medium: CodecTypes['pg/text@1']['input'] | null;
+      readonly message: CodecTypes['pg/text@1']['input'] | null;
+      readonly name: CodecTypes['pg/text@1']['input'];
+      readonly notes: CodecTypes['pg/text@1']['input'] | null;
+      readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly reference: CodecTypes['pg/text@1']['input'];
+      readonly source: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: 'NEW' | 'CONTACTED' | 'QUOTED' | 'WON' | 'LOST' | 'SPAM';
+      readonly summary: CodecTypes['pg/text@1']['input'];
+      readonly type: 'DEMANDE_LIT' | 'DEVIS' | 'CONTACT' | 'NEWSLETTER';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly visitorId: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly Order: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -629,6 +828,17 @@ export type StorageColumnInputTypes = {
       readonly status: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED';
       readonly userId: CodecTypes['pg/text@1']['input'];
     };
+    readonly TrackEvent: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly data: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly path: CodecTypes['pg/text@1']['input'];
+      readonly referrer: CodecTypes['pg/text@1']['input'] | null;
+      readonly sessionId: CodecTypes['pg/text@1']['input'];
+      readonly title: CodecTypes['pg/text@1']['input'] | null;
+      readonly type: CodecTypes['pg/text@1']['input'];
+      readonly visitorId: CodecTypes['pg/text@1']['input'];
+    };
     readonly User: {
       readonly companyName: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -644,11 +854,37 @@ export type StorageColumnInputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly VerificationToken: {
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
       readonly code: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
       readonly expiresAt: CodecTypes['pg/text@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+    };
+    readonly Visitor: {
+      readonly browser: CodecTypes['pg/text@1']['input'] | null;
+      readonly city: CodecTypes['pg/text@1']['input'] | null;
+      readonly country: CodecTypes['pg/text@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly device: CodecTypes['pg/text@1']['input'] | null;
+      readonly email: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstCampaign: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstContent: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstMedium: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstReferrer: CodecTypes['pg/text@1']['input'] | null;
+      readonly firstSource: CodecTypes['pg/text@1']['input'] | null;
+      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly landingPage: CodecTypes['pg/text@1']['input'] | null;
+      readonly language: CodecTypes['pg/text@1']['input'] | null;
+      readonly lastCampaign: CodecTypes['pg/text@1']['input'] | null;
+      readonly lastSeenAt: CodecTypes['pg/text@1']['input'];
+      readonly lastSource: CodecTypes['pg/text@1']['input'] | null;
+      readonly leadCount: CodecTypes['pg/int4@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'] | null;
+      readonly os: CodecTypes['pg/text@1']['input'] | null;
+      readonly pageViews: CodecTypes['pg/int4@1']['input'];
+      readonly phone: CodecTypes['pg/text@1']['input'] | null;
+      readonly sessions: CodecTypes['pg/int4@1']['input'];
     };
   };
 };
@@ -672,6 +908,29 @@ export namespace Models {
     variantId: CodecTypes['pg/text@1']['output'];
     variant: public_ProductVariant;
     readonly [RelationKeys]?: 'variant';
+  };
+  export type public_Lead = {
+    adContent: CodecTypes['pg/text@1']['output'] | null;
+    campaign: CodecTypes['pg/text@1']['output'] | null;
+    city: CodecTypes['pg/text@1']['output'] | null;
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    details: CodecTypes['pg/text@1']['output'];
+    email: CodecTypes['pg/text@1']['output'] | null;
+    id: CodecTypes['pg/text@1']['output'];
+    landingPage: CodecTypes['pg/text@1']['output'] | null;
+    medium: CodecTypes['pg/text@1']['output'] | null;
+    message: CodecTypes['pg/text@1']['output'] | null;
+    name: CodecTypes['pg/text@1']['output'];
+    notes: CodecTypes['pg/text@1']['output'] | null;
+    phone: CodecTypes['pg/text@1']['output'] | null;
+    reference: CodecTypes['pg/text@1']['output'];
+    source: CodecTypes['pg/text@1']['output'] | null;
+    status: 'NEW' | 'CONTACTED' | 'QUOTED' | 'WON' | 'LOST' | 'SPAM';
+    summary: CodecTypes['pg/text@1']['output'];
+    type: 'DEMANDE_LIT' | 'DEVIS' | 'CONTACT' | 'NEWSLETTER';
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    visitorId: CodecTypes['pg/text@1']['output'] | null;
+    readonly [RelationKeys]?: never;
   };
   export type public_Order = {
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -750,6 +1009,18 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_TrackEvent = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    data: CodecTypes['pg/text@1']['output'] | null;
+    id: CodecTypes['pg/text@1']['output'];
+    path: CodecTypes['pg/text@1']['output'];
+    referrer: CodecTypes['pg/text@1']['output'] | null;
+    sessionId: CodecTypes['pg/text@1']['output'];
+    title: CodecTypes['pg/text@1']['output'] | null;
+    type: CodecTypes['pg/text@1']['output'];
+    visitorId: CodecTypes['pg/text@1']['output'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_User = {
     companyName: CodecTypes['pg/text@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -768,11 +1039,38 @@ export namespace Models {
     readonly [RelationKeys]?: 'orders' | 'quotes';
   };
   export type public_VerificationToken = {
+    attempts: CodecTypes['pg/int4@1']['output'];
     code: CodecTypes['pg/text@1']['output'];
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     email: CodecTypes['pg/text@1']['output'];
     expiresAt: CodecTypes['pg/text@1']['output'];
     id: CodecTypes['pg/text@1']['output'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_Visitor = {
+    browser: CodecTypes['pg/text@1']['output'] | null;
+    city: CodecTypes['pg/text@1']['output'] | null;
+    country: CodecTypes['pg/text@1']['output'] | null;
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    device: CodecTypes['pg/text@1']['output'] | null;
+    email: CodecTypes['pg/text@1']['output'] | null;
+    firstCampaign: CodecTypes['pg/text@1']['output'] | null;
+    firstContent: CodecTypes['pg/text@1']['output'] | null;
+    firstMedium: CodecTypes['pg/text@1']['output'] | null;
+    firstReferrer: CodecTypes['pg/text@1']['output'] | null;
+    firstSource: CodecTypes['pg/text@1']['output'] | null;
+    id: CodecTypes['pg/text@1']['output'];
+    landingPage: CodecTypes['pg/text@1']['output'] | null;
+    language: CodecTypes['pg/text@1']['output'] | null;
+    lastCampaign: CodecTypes['pg/text@1']['output'] | null;
+    lastSeenAt: CodecTypes['pg/text@1']['output'];
+    lastSource: CodecTypes['pg/text@1']['output'] | null;
+    leadCount: CodecTypes['pg/int4@1']['output'];
+    name: CodecTypes['pg/text@1']['output'] | null;
+    os: CodecTypes['pg/text@1']['output'] | null;
+    pageViews: CodecTypes['pg/int4@1']['output'];
+    phone: CodecTypes['pg/text@1']['output'] | null;
+    sessions: CodecTypes['pg/int4@1']['output'];
     readonly [RelationKeys]?: never;
   };
 }
@@ -781,14 +1079,17 @@ export declare const models: {
   public: {
     Category: Models.public_Category;
     DyeLot: Models.public_DyeLot;
+    Lead: Models.public_Lead;
     Order: Models.public_Order;
     OrderLine: Models.public_OrderLine;
     Product: Models.public_Product;
     ProductMetadata: Models.public_ProductMetadata;
     ProductVariant: Models.public_ProductVariant;
     Quote: Models.public_Quote;
+    TrackEvent: Models.public_TrackEvent;
     User: Models.public_User;
     VerificationToken: Models.public_VerificationToken;
+    Visitor: Models.public_Visitor;
   };
 };
 
@@ -904,6 +1205,137 @@ type ContractBase = Omit<
                   };
                 },
               ];
+            };
+            readonly Lead: {
+              columns: {
+                readonly adContent: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly campaign: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly city: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly details: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly email: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly landingPage: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly medium: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly message: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly name: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly notes: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly phone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly reference: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly source: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly status: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'NEW'>;
+                  };
+                };
+                readonly summary: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly type: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly visitorId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['reference'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'Lead_createdAt_idx_9575dbd7';
+                  readonly prefix: 'Lead_createdAt_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Lead_status_idx_e98638ab';
+                  readonly prefix: 'Lead_status_idx';
+                  readonly columns: readonly ['status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Lead_visitorId_idx_9d3ff46a';
+                  readonly prefix: 'Lead_visitorId_idx';
+                  readonly columns: readonly ['visitorId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
             };
             readonly Order: {
               columns: {
@@ -1337,6 +1769,78 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly TrackEvent: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly data: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly path: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly referrer: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly sessionId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly title: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly type: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly visitorId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'TrackEvent_createdAt_idx_9575dbd7';
+                  readonly prefix: 'TrackEvent_createdAt_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'TrackEvent_type_idx_b6b604ea';
+                  readonly prefix: 'TrackEvent_type_idx';
+                  readonly columns: readonly ['type'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'TrackEvent_visitorId_createdAt_idx_27e388fe';
+                  readonly prefix: 'TrackEvent_visitorId_createdAt_idx';
+                  readonly columns: readonly ['visitorId', 'createdAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly User: {
               columns: {
                 readonly companyName: {
@@ -1419,6 +1923,15 @@ type ContractBase = Omit<
             };
             readonly VerificationToken: {
               columns: {
+                readonly attempts: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
                 readonly code: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -1450,8 +1963,158 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly Visitor: {
+              columns: {
+                readonly browser: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly city: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly country: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly device: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly email: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly firstCampaign: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly firstContent: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly firstMedium: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly firstReferrer: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly firstSource: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly landingPage: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly language: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly lastCampaign: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly lastSeenAt: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly lastSource: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly leadCount: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly name: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly os: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly pageViews: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly phone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly sessions: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Visitor_lastSeenAt_idx_b69845da';
+                  readonly prefix: 'Visitor_lastSeenAt_idx';
+                  readonly columns: readonly ['lastSeenAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
           };
           readonly valueSet: {
+            readonly LeadStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['NEW', 'CONTACTED', 'QUOTED', 'WON', 'LOST', 'SPAM'];
+            };
+            readonly LeadType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['DEMANDE_LIT', 'DEVIS', 'CONTACT', 'NEWSLETTER'];
+            };
             readonly OrderStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -1488,6 +2151,7 @@ type ContractBase = Omit<
   readonly roots: {
     readonly Category: { readonly namespace: 'public' & NamespaceId; readonly model: 'Category' };
     readonly DyeLot: { readonly namespace: 'public' & NamespaceId; readonly model: 'DyeLot' };
+    readonly Lead: { readonly namespace: 'public' & NamespaceId; readonly model: 'Lead' };
     readonly Order: { readonly namespace: 'public' & NamespaceId; readonly model: 'Order' };
     readonly OrderLine: { readonly namespace: 'public' & NamespaceId; readonly model: 'OrderLine' };
     readonly Product: { readonly namespace: 'public' & NamespaceId; readonly model: 'Product' };
@@ -1500,11 +2164,16 @@ type ContractBase = Omit<
       readonly model: 'ProductVariant';
     };
     readonly Quote: { readonly namespace: 'public' & NamespaceId; readonly model: 'Quote' };
+    readonly TrackEvent: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TrackEvent';
+    };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
     readonly VerificationToken: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'VerificationToken';
     };
+    readonly Visitor: { readonly namespace: 'public' & NamespaceId; readonly model: 'Visitor' };
   };
   readonly domain: {
     readonly namespaces: {
@@ -1609,6 +2278,123 @@ type ContractBase = Omit<
                 readonly lotNumber: { readonly column: 'lotNumber' };
                 readonly stockLength: { readonly column: 'stockLength' };
                 readonly variantId: { readonly column: 'variantId' };
+              };
+            };
+          };
+          readonly Lead: {
+            readonly fields: {
+              readonly adContent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly campaign: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly city: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly details: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly email: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly landingPage: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly medium: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly message: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly phone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reference: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly source: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly summary: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly visitorId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Lead';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly adContent: { readonly column: 'adContent' };
+                readonly campaign: { readonly column: 'campaign' };
+                readonly city: { readonly column: 'city' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly details: { readonly column: 'details' };
+                readonly email: { readonly column: 'email' };
+                readonly id: { readonly column: 'id' };
+                readonly landingPage: { readonly column: 'landingPage' };
+                readonly medium: { readonly column: 'medium' };
+                readonly message: { readonly column: 'message' };
+                readonly name: { readonly column: 'name' };
+                readonly notes: { readonly column: 'notes' };
+                readonly phone: { readonly column: 'phone' };
+                readonly reference: { readonly column: 'reference' };
+                readonly source: { readonly column: 'source' };
+                readonly status: { readonly column: 'status' };
+                readonly summary: { readonly column: 'summary' };
+                readonly type: { readonly column: 'type' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly visitorId: { readonly column: 'visitorId' };
               };
             };
           };
@@ -2056,6 +2842,65 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly TrackEvent: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly data: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly path: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly referrer: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sessionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly visitorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'TrackEvent';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly data: { readonly column: 'data' };
+                readonly id: { readonly column: 'id' };
+                readonly path: { readonly column: 'path' };
+                readonly referrer: { readonly column: 'referrer' };
+                readonly sessionId: { readonly column: 'sessionId' };
+                readonly title: { readonly column: 'title' };
+                readonly type: { readonly column: 'type' };
+                readonly visitorId: { readonly column: 'visitorId' };
+              };
+            };
+          };
           readonly User: {
             readonly fields: {
               readonly companyName: {
@@ -2158,6 +3003,10 @@ type ContractBase = Omit<
           };
           readonly VerificationToken: {
             readonly fields: {
+              readonly attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly code: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2187,6 +3036,7 @@ type ContractBase = Omit<
               readonly table: 'VerificationToken';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly attempts: { readonly column: 'attempts' };
                 readonly code: { readonly column: 'code' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
@@ -2195,8 +3045,157 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Visitor: {
+            readonly fields: {
+              readonly browser: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly city: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly country: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly device: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly email: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly firstCampaign: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly firstContent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly firstMedium: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly firstReferrer: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly firstSource: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly landingPage: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly language: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastCampaign: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastSeenAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastSource: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly leadCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly name: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly os: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly pageViews: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly phone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sessions: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Visitor';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly browser: { readonly column: 'browser' };
+                readonly city: { readonly column: 'city' };
+                readonly country: { readonly column: 'country' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly device: { readonly column: 'device' };
+                readonly email: { readonly column: 'email' };
+                readonly firstCampaign: { readonly column: 'firstCampaign' };
+                readonly firstContent: { readonly column: 'firstContent' };
+                readonly firstMedium: { readonly column: 'firstMedium' };
+                readonly firstReferrer: { readonly column: 'firstReferrer' };
+                readonly firstSource: { readonly column: 'firstSource' };
+                readonly id: { readonly column: 'id' };
+                readonly landingPage: { readonly column: 'landingPage' };
+                readonly language: { readonly column: 'language' };
+                readonly lastCampaign: { readonly column: 'lastCampaign' };
+                readonly lastSeenAt: { readonly column: 'lastSeenAt' };
+                readonly lastSource: { readonly column: 'lastSource' };
+                readonly leadCount: { readonly column: 'leadCount' };
+                readonly name: { readonly column: 'name' };
+                readonly os: { readonly column: 'os' };
+                readonly pageViews: { readonly column: 'pageViews' };
+                readonly phone: { readonly column: 'phone' };
+                readonly sessions: { readonly column: 'sessions' };
+              };
+            };
+          };
         };
         readonly enum: {
+          readonly LeadStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'NEW'; readonly value: 'NEW' },
+              { readonly name: 'CONTACTED'; readonly value: 'CONTACTED' },
+              { readonly name: 'QUOTED'; readonly value: 'QUOTED' },
+              { readonly name: 'WON'; readonly value: 'WON' },
+              { readonly name: 'LOST'; readonly value: 'LOST' },
+              { readonly name: 'SPAM'; readonly value: 'SPAM' },
+            ];
+          };
+          readonly LeadType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'DEMANDE_LIT'; readonly value: 'DEMANDE_LIT' },
+              { readonly name: 'DEVIS'; readonly value: 'DEVIS' },
+              { readonly name: 'CONTACT'; readonly value: 'CONTACT' },
+              { readonly name: 'NEWSLETTER'; readonly value: 'NEWSLETTER' },
+            ];
+          };
           readonly OrderStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2281,6 +3280,31 @@ type ContractBase = Omit<
           };
         },
         {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Lead';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Lead';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Lead';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'Order';
@@ -2357,6 +3381,22 @@ type ContractBase = Omit<
         {
           readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
+            readonly entry: 'TrackEvent';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'TrackEvent';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
             readonly entry: 'User';
             readonly field: 'createdAt';
             readonly namespace: 'public';
@@ -2392,6 +3432,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'VerificationToken';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Visitor';
+            readonly field: 'createdAt';
             readonly namespace: 'public';
           };
         },

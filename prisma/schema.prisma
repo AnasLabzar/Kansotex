@@ -29,6 +29,7 @@ model VerificationToken {
   email     String
   code      String
   expiresAt String
+  attempts  Int      @default(0)
   createdAt temporal.createdAtString()
   
   @@unique([email, code])
@@ -194,4 +195,108 @@ model OrderLine {
   variantId     String
   quantity      Float          // Peut être décimal pour le tissu !
   unitPrice     Float          // Prix figé au moment de l'achat
+}
+
+// ----------------------------------------------------
+// 5. LEADS, VISITEURS & TRACKING (first-party, avec consentement)
+// ----------------------------------------------------
+
+// Every form submission from the website, whatever the form
+model Lead {
+  id          String     @id @default(uuid())
+  reference   String     @unique
+  type        LeadType
+  status      LeadStatus @default(NEW)
+
+  name        String
+  phone       String?
+  email       String?
+  city        String?
+
+  summary     String     // short human summary, e.g. "160 × 200 cm · Drap housse"
+  details     String     // JSON text with every answer of the form
+  message     String?
+  notes       String?    // internal notes written in the admin
+
+  source      String?    // utm_source / referrer host
+  medium      String?
+  campaign    String?
+  adContent   String?
+  landingPage String?
+  visitorId   String?
+
+  createdAt   temporal.createdAtString()
+  updatedAt   temporal.updatedAtString()
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([visitorId])
+}
+
+enum LeadType {
+  @@type("pg/text@1")
+  DEMANDE_LIT = "DEMANDE_LIT"
+  DEVIS = "DEVIS"
+  CONTACT = "CONTACT"
+  NEWSLETTER = "NEWSLETTER"
+}
+
+enum LeadStatus {
+  @@type("pg/text@1")
+  NEW = "NEW"
+  CONTACTED = "CONTACTED"
+  QUOTED = "QUOTED"
+  WON = "WON"
+  LOST = "LOST"
+  SPAM = "SPAM"
+}
+
+// One row per browser that accepted analytics cookies (anonymous id until a form is sent)
+model Visitor {
+  id            String   @id
+  lastSeenAt    String
+  sessions      Int      @default(1)
+  pageViews     Int      @default(0)
+
+  device        String?
+  browser       String?
+  os            String?
+  country       String?
+  city          String?
+  language      String?
+
+  firstSource   String?
+  firstMedium   String?
+  firstCampaign String?
+  firstContent  String?
+  firstReferrer String?
+  landingPage   String?
+  lastSource    String?
+  lastCampaign  String?
+
+  name          String?
+  email         String?
+  phone         String?
+  leadCount     Int      @default(0)
+
+  createdAt     temporal.createdAtString()
+
+  @@index([lastSeenAt])
+}
+
+// Page views, clicks and form steps of consenting visitors
+model TrackEvent {
+  id        String @id @default(uuid())
+  visitorId String
+  sessionId String
+  type      String // page_view, click, form_step, lead
+  path      String
+  title     String?
+  referrer  String?
+  data      String? // JSON text
+  createdAt temporal.createdAtString()
+
+  @@index([visitorId, createdAt])
+  @@index([createdAt])
+  @@index([type])
 }

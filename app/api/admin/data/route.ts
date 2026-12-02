@@ -1,9 +1,13 @@
+import { requireAdmin } from "@/lib/adminGuard";
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const products = await db.orm.public.Product.all();
     const categories = await db.orm.public.Category.all();
@@ -29,11 +33,11 @@ export async function GET() {
       productsSample: products.slice(0, 3),
       categoriesSample: categories.slice(0, 5),
       variantsSample: variants.slice(0, 3),
-      usersSample: users.slice(0, 3),
+      usersSample: users.slice(0, 3).map(({ passwordHash: _ph, ...u }: any) => u),
     });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error.message, stack: error.stack },
+      { success: false, error: "Erreur serveur." },
       { status: 500 }
     );
   }

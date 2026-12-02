@@ -1,9 +1,13 @@
+import { requireAdmin } from "@/lib/adminGuard";
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const [products, categories, variants, metadata, orders, users] = await Promise.all([
       db.orm.public.Product.all(),
@@ -67,7 +71,8 @@ export async function GET() {
       products: enrichedProducts,
       categories,
       orders: enrichedOrders,
-      users,
+      // never send password hashes to the browser
+      users: users.map(({ passwordHash: _ph, ...u }: any) => u),
     });
   } catch (error: any) {
     console.error("Error fetching admin data:", error);
@@ -79,6 +84,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const { action, payload } = body;

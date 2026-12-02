@@ -3,6 +3,7 @@ import { sendEmail } from "@/lib/mailer";
 import DevisEmail from "@/emails/DevisEmail";
 import { verifyAntiBotProtection } from "@/lib/antispam";
 import React from "react";
+import { saveLead, consentedVisitorId } from "@/lib/tracking";
 
 export async function POST(req: Request) {
   try {
@@ -63,6 +64,26 @@ export async function POST(req: Request) {
     const subjectPrefix = clientProfile ? `[Devis ${clientProfile}]` : "[Demande de Devis]";
 
     // Send the email to the devis address
+    // Keep a copy in the admin dashboard (never blocks the email)
+    await saveLead({
+      type: "DEVIS",
+      name,
+      email,
+      phone: phone || null,
+      city: city || null,
+      summary: [
+        clientProfile ? `Devis ${clientProfile}` : "Demande de devis",
+        hasItems ? `${items.length} article(s)` : null,
+        Array.isArray(services) && services.length ? services.join(", ") : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      details: { company: company || null, clientProfile, services, meterage, timeline, samples, items: hasItems ? items : [] },
+      message: message || null,
+      landingPage: req.headers.get("referer"),
+      visitorId: consentedVisitorId(req),
+    });
+
     const result = await sendEmail({
       to: destination,
       replyTo: email,

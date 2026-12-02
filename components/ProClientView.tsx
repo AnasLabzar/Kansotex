@@ -7,7 +7,6 @@ import { useCart } from "@/lib/CartContext";
 import { useCurrency, CurrencyCode } from "@/lib/CurrencyContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { LuxuryMenuOverlay } from "@/components/LuxuryMenuOverlay";
-import { loginAsPro } from "@/lib/session";
 import { requestOtp, verifyOtpAndLogin, completeSignupAndLogin } from "@/lib/auth";
 
 const PRO_PRIVILEGES = [
@@ -105,12 +104,6 @@ export function ProClientView() {
     };
   }, [menuOpen]);
 
-  // Demo Login handler
-  const handleDemoLogin = async (role: "ARCHITECT" | "DECORATOR", discount: number) => {
-    setIsLoading(true);
-    await loginAsPro(role, discount);
-    window.location.href = "/pro";
-  };
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,6 +186,8 @@ export function ProClientView() {
       const res = await completeSignupAndLogin(email, signupData);
       if (res.success) {
         window.location.href = "/pro";
+      } else {
+        setError(res.error || "Erreur lors de la création du compte.");
       }
     } catch {
       setError("Erreur lors de la création du compte.");
@@ -303,13 +298,6 @@ export function ProClientView() {
                     >
                       Aperçu Tableau de bord →
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleDemoLogin("ARCHITECT", 0.25)}
-                      className="text-[10px] font-sans font-medium text-white/90 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full border border-white/15 transition-all cursor-pointer"
-                    >
-                      Connexion Démo (-25%)
-                    </button>
                   </div>
                 </div>
 

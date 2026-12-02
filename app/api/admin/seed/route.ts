@@ -1,9 +1,13 @@
+import { requireAdmin } from "@/lib/adminGuard";
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const existingOrders = await db.orm.public.Order.all();
     if (existingOrders.length > 0) {

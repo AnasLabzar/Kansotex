@@ -7,7 +7,7 @@ import { useLocale } from "next-intl";
 import { useCart } from "@/lib/CartContext";
 import { useSession } from "@/lib/SessionContext";
 import { useCurrency, CurrencyCode } from "@/lib/CurrencyContext";
-import { logout } from "@/lib/session";
+import { logout } from "@/lib/sessionActions";
 import { motion, AnimatePresence } from "framer-motion";
 import { toTermina } from "@/lib/text";
 

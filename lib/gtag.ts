@@ -73,10 +73,10 @@ export const trackRequestQuote = (company?: string) => {
   });
 };
 
-export const trackProLogin = (email: string) => {
+// Never send personal data (emails, phones) to Google Analytics
+export const trackProLogin = () => {
   event({
     action: "pro_login",
     category: "auth",
-    label: email,
   });
 };
