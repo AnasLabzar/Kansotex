@@ -176,6 +176,7 @@ export type AdminFlags = {
   googleConfigured: { ga4: boolean; gsc: boolean; serviceAccountEmail: string | null };
   adminName: string;
   adminEmail: string | null;
+  smtp?: { configured: boolean; host: string; user: string | null };
 };
 
 export type Section = "overview" | "leads" | "orders" | "visitors" | "live" | "google" | "account";

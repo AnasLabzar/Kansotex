@@ -50,6 +50,31 @@ export function AccountPanel({ flags }: { flags: AdminFlags }) {
     }
   };
 
+  const [testTo, setTestTo] = useState(flags.adminEmail || "");
+  const [testing, setTesting] = useState(false);
+  const [test, setTest] = useState<{ ok: boolean; text: string; detail?: string } | null>(null);
+
+  const sendTest = async () => {
+    setTesting(true);
+    setTest(null);
+    try {
+      const res = await fetch("/api/admin/email-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: testTo.trim() }),
+      });
+      const j = await res.json();
+      const cfg = j.config
+        ? `Serveur ${j.config.host}:${j.config.port} · compte ${j.config.user || "—"} · mot de passe ${j.config.passwordSet ? `${j.config.passwordLength} caractères` : "absent"} · expéditeur ${j.config.from}`
+        : undefined;
+      setTest(j.success ? { ok: true, text: `Email envoyé à ${j.to} en ${(j.ms / 1000).toFixed(1)} s. Vérifiez la boîte (et les spams).`, detail: cfg } : { ok: false, text: j.error || "Échec de l'envoi.", detail: cfg });
+    } catch {
+      setTest({ ok: false, text: "Connexion impossible." });
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const input = "h-11 w-full rounded-xl border border-[#e5dfd5] bg-[#faf8f5] px-4 text-sm outline-none focus:border-[#161513]";
 
   return (
@@ -78,9 +103,29 @@ export function AccountPanel({ flags }: { flags: AdminFlags }) {
             <Check ok={flags.sessionSecretSet}>
               Variable <code className="rounded bg-[#f3eee5] px-1">SESSION_SECRET</code> définie dans Vercel
             </Check>
+            <Check ok={!!flags.smtp?.configured}>
+              Envoi d&apos;emails (SMTP) {flags.smtp?.configured ? <>— {flags.smtp.user} via {flags.smtp.host}</> : <>— ajoutez SMTP_USER et SMTP_PASSWORD dans Vercel puis redéployez</>}
+            </Check>
             <Check ok={flags.googleConfigured.ga4}>Google Analytics 4 connecté</Check>
             <Check ok={flags.googleConfigured.gsc}>Google Search Console connecté</Check>
           </ul>
+        </Card>
+
+        <Card title="Tester l'envoi d'emails" subtitle="Envoie un vrai email Kansotex et affiche la réponse exacte du serveur SMTP">
+          <div className="space-y-3">
+            <input type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="Adresse de réception" className={input} />
+            <div className="flex items-center justify-end">
+              <Button type="button" variant="primary" disabled={testing || !testTo} onClick={sendTest}>
+                {testing ? "Envoi…" : "Envoyer un email de test"}
+              </Button>
+            </div>
+            {test && (
+              <div className={`rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${test.ok ? "border-[#2f7a45]/25 bg-[#2f7a45]/5 text-[#22593a]" : "border-[#b4532a]/25 bg-[#b4532a]/5 text-[#8a3b1c]"}`}>
+                <p className="font-semibold">{test.ok ? "✓ " : "✕ "}{test.text}</p>
+                {test.detail && <p className="mt-1 opacity-80">{test.detail}</p>}
+              </div>
+            )}
+          </div>
         </Card>
       </div>
     </div>
