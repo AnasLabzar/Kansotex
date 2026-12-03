@@ -1,6 +1,7 @@
 import * as React from "react";
-import { Text, Heading, Hr } from "@react-email/components";
+import { Link } from "@react-email/components";
 import { BaseTemplate } from "./BaseTemplate";
+import { C, Eyebrow, Title, Paragraph, DataTable, Note } from "./kit";
 
 export interface ContactEmailProps {
   name: string;
@@ -11,6 +12,7 @@ export interface ContactEmailProps {
   projectDescription?: string;
 }
 
+/** Internal notification sent to the Kansotex team when a visitor submits the contact form. */
 export const ContactEmail = ({
   name = "Client Kansotex",
   email = "client@example.com",
@@ -22,69 +24,49 @@ export const ContactEmail = ({
   const finalMessage = message || projectDescription || "Aucun message précisé.";
 
   return (
-    <BaseTemplate previewText={`Nouveau message de contact : ${name} (${subject})`}>
-      <Heading className="text-brand text-[20px] font-semibold uppercase tracking-[0.15em] text-center mb-[30px] m-0">
-        Message de Contact
-      </Heading>
+    <BaseTemplate previewText={`Nouveau message de contact : ${name}${subject ? ` (${subject})` : ""}`}>
+      <Eyebrow center>Formulaire de contact</Eyebrow>
+      <Title display center>
+        NOUVEAU MESSAGE REÇU
+      </Title>
+      <Paragraph>
+        Bonjour l&apos;équipe Kansotex, un visiteur vient de vous écrire depuis le site kansotex.com :
+      </Paragraph>
 
-      <Text className="text-brand/80 text-[15px] leading-[1.8] font-light mb-[20px]">
-        Bonjour l'équipe Kansotex,
-      </Text>
-      
-      <Text className="text-brand/80 text-[15px] leading-[1.8] font-light mb-[30px]">
-        Un visiteur vous a envoyé un nouveau message depuis le formulaire de contact du site kansotex.com :
-      </Text>
+      <DataTable
+        title="Coordonnées & objet"
+        rows={[
+          { label: "Expéditeur", value: name },
+          {
+            label: "Email",
+            value: (
+              <Link href={`mailto:${email}`} style={{ color: C.goldDark, textDecoration: "none", fontWeight: 600 }}>
+                {email}
+              </Link>
+            ),
+          },
+          {
+            label: "Téléphone",
+            value: phone ? (
+              <Link href={`tel:${phone.replace(/\s/g, "")}`} style={{ color: C.ink, textDecoration: "none" }}>
+                {phone}
+              </Link>
+            ) : (
+              ""
+            ),
+          },
+          { label: "Objet", value: subject || "" },
+        ]}
+      />
 
-      <div className="bg-[#fcfbf9] border border-[#e5e0d8] p-[30px] mb-[35px]">
-        <Text className="text-brand text-[12px] uppercase tracking-[0.15em] font-medium m-0 mb-[6px]">
-          Expéditeur
-        </Text>
-        <Text className="text-brand/80 text-[15px] font-light m-0 mb-[20px]">
-          {name}
-        </Text>
+      <DataTable
+        title="Message"
+        rows={[{ label: "Contenu", value: <span style={{ whiteSpace: "pre-wrap" }}>{finalMessage}</span> }]}
+      />
 
-        <Text className="text-brand text-[12px] uppercase tracking-[0.15em] font-medium m-0 mb-[6px]">
-          Adresse Email
-        </Text>
-        <Text className="text-brand/80 text-[15px] font-light m-0 mb-[20px]">
-          <a href={`mailto:${email}`} className="text-gold no-underline font-medium">{email}</a>
-        </Text>
-
-        {phone && (
-          <>
-            <Text className="text-brand text-[12px] uppercase tracking-[0.15em] font-medium m-0 mb-[6px]">
-              Téléphone / WhatsApp
-            </Text>
-            <Text className="text-brand/80 text-[15px] font-light m-0 mb-[20px]">
-              <a href={`tel:${phone}`} className="text-gold no-underline">{phone}</a>
-            </Text>
-          </>
-        )}
-
-        {subject && (
-          <>
-            <Text className="text-brand text-[12px] uppercase tracking-[0.15em] font-medium m-0 mb-[6px]">
-              Objet de la demande
-            </Text>
-            <Text className="text-brand/90 text-[15px] font-medium m-0 mb-[20px]">
-              {subject}
-            </Text>
-          </>
-        )}
-
-        <Text className="text-brand text-[12px] uppercase tracking-[0.15em] font-medium m-0 mb-[6px]">
-          Message
-        </Text>
-        <Text className="text-brand/70 text-[15px] font-light leading-[1.8] m-0 whitespace-pre-wrap">
-          {finalMessage}
-        </Text>
-      </div>
-
-      <Hr className="border-[#e5e0d8] my-[30px]" />
-      
-      <Text className="text-muted text-[12px] font-light text-center m-0">
-        Message envoyé depuis la page Contact Kansotex (kansotex.com)
-      </Text>
+      <Note tone="neutral">
+        Répondez directement à cet email : le champ Reply-To est configuré sur {email}.
+      </Note>
     </BaseTemplate>
   );
 };

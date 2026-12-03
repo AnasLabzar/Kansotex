@@ -1,6 +1,7 @@
 import * as React from "react";
-import { Text, Heading, Hr, Section, Row, Column, Img } from "@react-email/components";
+import { Section, Row, Column, Img, Text, Link } from "@react-email/components";
 import { BaseTemplate } from "./BaseTemplate";
+import { C, FONT_SANS, Eyebrow, Title, Paragraph, DataTable, Note } from "./kit";
 
 export interface CartItem {
   id: string;
@@ -26,6 +27,7 @@ export interface DevisEmailProps {
   items?: CartItem[];
 }
 
+/** Internal notification sent to the Kansotex team when a quote request is submitted. */
 export const DevisEmail = ({
   name = "Client Kansotex",
   email = "client@example.com",
@@ -43,165 +45,125 @@ export const DevisEmail = ({
   const isCartQuote = items && items.length > 0;
 
   return (
-    <BaseTemplate previewText={`Demande de Devis : ${name} (${company || clientProfile})`}>
-      <Heading className="text-brand text-[20px] font-semibold uppercase tracking-[0.15em] text-center mb-[25px] m-0">
-        {isCartQuote ? "Devis Panier B2B" : "Nouvelle Demande de Devis Sur-Mesure"}
-      </Heading>
+    <BaseTemplate previewText={`Demande de devis : ${name} (${company || clientProfile})`}>
+      <Eyebrow center>{isCartQuote ? "Devis Sélection B2B" : "Demande de devis sur mesure"}</Eyebrow>
+      <Title display center>
+        {isCartQuote ? "DEVIS PANIER B2B" : "NOUVELLE DEMANDE DE DEVIS"}
+      </Title>
+      <Paragraph>
+        Bonjour l&apos;équipe Kansotex, une nouvelle demande de devis vient d&apos;être soumise sur kansotex.com :
+      </Paragraph>
 
-      <Text className="text-brand/80 text-[15px] leading-[1.8] font-light mb-[25px]">
-        Bonjour l'équipe Kansotex,
-        <br />
-        Une nouvelle demande de devis a été soumise depuis le site web kansotex.com :
-      </Text>
+      <DataTable
+        title="Coordonnées du client"
+        rows={[
+          { label: "Nom & prénom", value: name },
+          { label: "Société / agence", value: company || "Particulier" },
+          {
+            label: "Email",
+            value: (
+              <Link href={`mailto:${email}`} style={{ color: C.goldDark, textDecoration: "none", fontWeight: 600 }}>
+                {email}
+              </Link>
+            ),
+          },
+          {
+            label: "Téléphone",
+            value: phone ? (
+              <Link href={`tel:${phone.replace(/\s/g, "")}`} style={{ color: C.ink, textDecoration: "none" }}>
+                {phone}
+              </Link>
+            ) : (
+              "Non renseigné"
+            ),
+          },
+          { label: "Profil", value: clientProfile || "" },
+          { label: "Ville / région", value: city || "" },
+        ]}
+      />
 
-      {/* Client Identity & Location */}
-      <div className="bg-[#fcfbf9] border border-[#e5e0d8] p-[25px] mb-[25px]">
-        <Text className="text-brand text-[13px] font-bold uppercase tracking-[0.15em] mb-[15px] m-0">
-          Coordonnées du Client
-        </Text>
-
-        <Row className="mb-[15px]">
-          <Column>
-            <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">Nom & Prénom</Text>
-            <Text className="text-brand/80 text-[15px] font-medium m-0">{name}</Text>
-          </Column>
-          <Column>
-            <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">Société / Agence</Text>
-            <Text className="text-brand/80 text-[15px] font-light m-0">{company || "Particulier"}</Text>
-          </Column>
-        </Row>
-
-        <Row className="mb-[15px]">
-          <Column>
-            <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">Adresse Email</Text>
-            <Text className="text-brand/80 text-[15px] font-light m-0">
-              <a href={`mailto:${email}`} className="text-gold no-underline font-medium">{email}</a>
-            </Text>
-          </Column>
-          <Column>
-            <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">Téléphone / WhatsApp</Text>
-            <Text className="text-brand/80 text-[15px] font-light m-0">
-              {phone ? <a href={`tel:${phone}`} className="text-gold no-underline">{phone}</a> : "Non renseigné"}
-            </Text>
-          </Column>
-        </Row>
-
-        {(clientProfile || city) && (
-          <Row>
-            {clientProfile && (
-              <Column>
-                <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">Profil du Client</Text>
-                <Text className="text-brand/90 text-[14px] font-semibold m-0">{clientProfile}</Text>
-              </Column>
-            )}
-            {city && (
-              <Column>
-                <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">Ville / Région du Projet</Text>
-                <Text className="text-brand/80 text-[14px] font-light m-0">{city}</Text>
-              </Column>
-            )}
-          </Row>
-        )}
-      </div>
-
-      {/* Project Specifications */}
-      {(!isCartQuote || (services && services.length > 0)) && (
-        <div className="bg-[#fcfbf9] border border-[#e5e0d8] p-[25px] mb-[25px]">
-          <Text className="text-brand text-[13px] font-bold uppercase tracking-[0.15em] mb-[15px] m-0">
-            Détails & Spécifications du Projet
-          </Text>
-
-          {services && services.length > 0 && (
-            <div className="mb-[15px]">
-              <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[6px]">
-                Prestations & Étoffes Recherchées
-              </Text>
-              <Text className="text-brand/90 text-[14px] font-medium m-0">
-                {services.join(" · ")}
-              </Text>
-            </div>
-          )}
-
-          <Row className="mb-[15px]">
-            {meterage && (
-              <Column>
-                <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">Métrage Estimé</Text>
-                <Text className="text-brand/80 text-[14px] font-light m-0">{meterage}</Text>
-              </Column>
-            )}
-            {timeline && (
-              <Column>
-                <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">Échéance Souhaitée</Text>
-                <Text className="text-brand/80 text-[14px] font-light m-0">{timeline}</Text>
-              </Column>
-            )}
-          </Row>
-
-          {samples && (
-            <div className="mb-[15px]">
-              <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">
-                Nuanciers & Échantillons Physiques
-              </Text>
-              <Text className="text-brand/80 text-[14px] font-light m-0">
-                {samples}
-              </Text>
-            </div>
-          )}
-
-          {message && (
-            <div>
-              <Text className="text-brand text-[11px] uppercase tracking-[0.15em] font-medium m-0 mb-[4px]">
-                Cahier des Charges & Remarques
-              </Text>
-              <Text className="text-brand/70 text-[14px] font-light leading-[1.8] m-0 whitespace-pre-wrap">
-                {message}
-              </Text>
-            </div>
-          )}
-        </div>
+      {(!isCartQuote || (services && services.length > 0) || meterage || timeline || samples || message) && (
+        <DataTable
+          title="Spécifications du projet"
+          rows={[
+            { label: "Prestations", value: services && services.length ? services.join(" · ") : "" },
+            { label: "Métrage estimé", value: meterage || "" },
+            { label: "Échéance", value: timeline || "" },
+            { label: "Échantillons", value: samples || "" },
+            {
+              label: "Cahier des charges",
+              value: message ? <span style={{ whiteSpace: "pre-wrap" }}>{message}</span> : "",
+            },
+          ]}
+        />
       )}
 
-      {/* Cart Items if present */}
       {isCartQuote && (
-        <>
-          <Text className="text-brand text-[13px] uppercase tracking-[0.15em] font-medium mb-[15px] m-0">
-            Articles Sélectionnés ({items.length})
+        <Section
+          style={{
+            backgroundColor: C.card,
+            border: `1px solid ${C.border}`,
+            borderRadius: "6px",
+            padding: "18px 20px",
+            margin: "0 0 22px 0",
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: FONT_SANS,
+              fontSize: "11px",
+              fontWeight: 600,
+              letterSpacing: "0.18em",
+              textTransform: "uppercase",
+              color: C.ink,
+              margin: "0 0 12px 0",
+            }}
+          >
+            Articles sélectionnés ({items.length})
           </Text>
-
-          <Section className="border border-[#e5e0d8] bg-[#ffffff] mb-[25px]">
-            {items.map((item, index) => (
-              <Row key={item.id || index} className={`p-[15px] ${index !== items.length - 1 ? 'border-b border-[#e5e0d8]' : ''}`}>
-                <Column className="w-[70px] pr-[15px]">
-                  {item.image ? (
-                    <Img src={item.image} width="70" height="90" className="object-cover" />
-                  ) : (
-                    <div style={{ width: '70px', height: '90px', backgroundColor: '#f0ece6' }} />
-                  )}
-                </Column>
-                <Column>
-                  <Text className="text-brand text-[13px] uppercase tracking-[0.15em] font-medium m-0 mb-[6px]">
-                    {item.name}
+          {items.map((item, idx) => (
+            <Row
+              key={item.id || idx}
+              style={{
+                borderTop: idx === 0 ? "none" : `1px solid ${C.borderSoft}`,
+                paddingTop: idx === 0 ? "0" : "12px",
+                paddingBottom: idx === items.length - 1 ? "0" : "12px",
+              }}
+            >
+              <Column style={{ width: "68px", verticalAlign: "top", paddingRight: "14px" }}>
+                {item.image ? (
+                  <Img
+                    src={item.image}
+                    width="60"
+                    height="72"
+                    alt={item.name}
+                    style={{ objectFit: "cover", borderRadius: "4px", display: "block" }}
+                  />
+                ) : (
+                  <div style={{ width: "60px", height: "72px", backgroundColor: C.surface, borderRadius: "4px" }} />
+                )}
+              </Column>
+              <Column style={{ verticalAlign: "top" }}>
+                <Text style={{ fontFamily: FONT_SANS, fontSize: "13px", fontWeight: 600, color: C.ink, margin: "0 0 4px 0" }}>
+                  {item.name}
+                </Text>
+                {item.colorName && (
+                  <Text style={{ fontFamily: FONT_SANS, fontSize: "12px", color: C.muted, margin: "0 0 2px 0" }}>
+                    Variante : {item.colorName}
                   </Text>
-                  {item.colorName && (
-                    <Text className="text-brand/60 text-[12px] font-light m-0 mb-[4px]">
-                      Couleur / Variante : {item.colorName}
-                    </Text>
-                  )}
-                  <Text className="text-brand/70 text-[13px] font-light m-0">
-                    Quantité : <span className="text-brand font-medium">{item.quantity}</span>
-                  </Text>
-                </Column>
-              </Row>
-            ))}
-          </Section>
-        </>
+                )}
+                <Text style={{ fontFamily: FONT_SANS, fontSize: "12px", color: C.inkSoft, margin: 0 }}>
+                  Quantité : {item.quantity}
+                </Text>
+              </Column>
+            </Row>
+          ))}
+        </Section>
       )}
 
-      <Hr className="border-[#e5e0d8] my-[25px]" />
-
-      <Text className="text-muted text-[12px] font-light text-center m-0">
-        Email généré automatiquement depuis le système de devis Kansotex (kansotex.com)
-      </Text>
+      <Note tone="neutral">
+        Répondez directement à cet email pour contacter {name} ({email}).
+      </Note>
     </BaseTemplate>
   );
 };

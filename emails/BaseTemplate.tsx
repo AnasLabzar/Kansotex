@@ -2,112 +2,158 @@ import * as React from "react";
 import {
   Html,
   Head,
+  Preview,
   Body,
   Container,
   Section,
   Img,
   Text,
   Hr,
-  Tailwind,
   Link,
-  Row,
-  Column,
-  Button,
 } from "@react-email/components";
+import { C, EMAIL, FONT_SANS, PHONE, PHONE_HREF, SITE_URL } from "./kit";
 
 export interface BaseTemplateProps {
   children: React.ReactNode;
   previewText: string;
+  tagline?: string;
 }
 
-const KANSOTEX_LOGO = "https://kansotex.com/KANSOTEX-marque-Black.png";
-const KANSOTEX_WEBSITE = "https://kansotex.com";
+const KANSOTEX_LOGO_WHITE = `${SITE_URL}/KANSOTEX-marque-1-white.png`;
+const KANSOTEX_ICON = `${SITE_URL}/icon.png`;
 
-export const BaseTemplate = ({ children, previewText }: BaseTemplateProps) => {
+export const BaseTemplate = ({
+  children,
+  previewText,
+  tagline = "Maison Textile · Marrakech depuis 2012",
+}: BaseTemplateProps) => {
   return (
-    <Html>
-      <Tailwind
-        config={{
-          theme: {
-            extend: {
-              colors: {
-                brand: "#1c1b19",
-                gold: "#a49a8d",
-                muted: "#8c8c8c",
-              },
-              fontFamily: {
-                sans: ['Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
-              },
-            },
-          },
-        }}
-      >
-        <Head>
-          <title>{previewText}</title>
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-        </Head>
-        
-        <Body style={{ backgroundColor: "#f6f6f6", margin: 0, padding: 0, fontFamily: "Inter, sans-serif" }}>
-          
-          <Section style={{ padding: "60px 0", backgroundColor: "#f6f6f6", width: "100%" }}>
-            
-            {/* Main Content Card - Pure white, bulletproof style */}
-            <Container style={{ backgroundColor: "#ffffff", maxWidth: "600px", margin: "0 auto", borderRadius: "8px", overflow: "hidden", border: "1px solid #eaeaea", padding: "0" }}>
-              
-              {/* Header Section - Huge Logo, massive padding top and bottom */}
-              <Section style={{ padding: "80px 40px 60px 40px", textAlign: "center", borderBottom: "1px solid #f0f0f0" }}>
+    <Html lang="fr">
+      <Head>
+        <title>{previewText}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </Head>
+      <Preview>{previewText}</Preview>
+
+      <Body style={{ backgroundColor: C.bg, margin: 0, padding: 0, fontFamily: FONT_SANS }}>
+        <Section style={{ padding: "32px 12px", backgroundColor: C.bg, width: "100%" }}>
+          <Container
+            style={{
+              backgroundColor: C.card,
+              maxWidth: "600px",
+              margin: "0 auto",
+              borderRadius: "8px",
+              overflow: "hidden",
+              border: `1px solid ${C.border}`,
+              padding: 0,
+            }}
+          >
+            {/* Header noir + logo blanc + filet doré */}
+            <Section style={{ backgroundColor: C.ink, padding: "36px 32px 28px 32px", textAlign: "center" }}>
+              <Link href={SITE_URL} style={{ textDecoration: "none" }}>
                 <Img
-                  src={KANSOTEX_LOGO}
-                  width="360"
+                  src={KANSOTEX_LOGO_WHITE}
+                  width="190"
                   alt="Kansotex"
-                  style={{ display: "block", margin: "0 auto" }}
+                  style={{ display: "block", margin: "0 auto", height: "auto" }}
                 />
-              </Section>
+              </Link>
+              <div
+                style={{
+                  width: "56px",
+                  height: "1px",
+                  backgroundColor: C.gold,
+                  margin: "18px auto 12px auto",
+                }}
+              />
+              <Text
+                style={{
+                  fontFamily: FONT_SANS,
+                  fontSize: "10px",
+                  fontWeight: 600,
+                  letterSpacing: "0.28em",
+                  textTransform: "uppercase",
+                  color: C.gold,
+                  margin: 0,
+                }}
+              >
+                {tagline}
+              </Text>
+            </Section>
 
-              {/* Main Content Section */}
-              <Section style={{ padding: "60px 50px 40px 50px" }}>
-                {children}
-              </Section>
+            {/* Body */}
+            <Section style={{ padding: "36px 32px 28px 32px" }}>{children}</Section>
 
-              {/* Footer Section - INSIDE the card, beautifully aligned */}
-              <Section style={{ padding: "0 50px 60px 50px", textAlign: "center" }}>
-                <Hr style={{ borderColor: "#f0f0f0", margin: "0 0 40px 0", width: "100%" }} />
-                
-                <Section style={{ marginBottom: "30px" }}>
-                  <Img
-                    src="https://kansotex.com/icon.png"
-                    width="45"
-                    height="45"
-                    alt="Kansotex Icon"
-                    style={{ display: "block", margin: "0 auto 25px auto", opacity: 0.8 }}
-                  />
-                  <Text className="text-brand text-[15px] font-semibold uppercase tracking-[0.2em] m-0 mb-[15px]">
-                    KANSOTEX — In &amp; Outdoor
-                  </Text>
-                  <Text className="text-muted text-[14px] font-light m-0 leading-[2]">
-                    983 Al Massar, Rte de Safi, Marrakech 40100<br />
-                    <Link href="mailto:contact@kansotex.com" style={{ color: '#8c8c8c', textDecoration: 'none' }}>contact@kansotex.com</Link> | <Link href="tel:+212524200996" style={{ color: '#8c8c8c', textDecoration: 'none' }}>+212 5 24 20 09 96</Link>
-                  </Text>
-                </Section>
+            {/* Footer */}
+            <Section style={{ padding: "0 32px 34px 32px", textAlign: "center" }}>
+              <Hr style={{ borderColor: C.borderSoft, margin: "0 0 26px 0", width: "100%" }} />
 
-                <Section>
-                  <Text className="text-[#a39f9a] text-[11px] font-light m-0 mb-[10px] uppercase tracking-[0.1em]">
-                    Kanso Business SARL — Marrakech, Maroc
-                  </Text>
-                  <Text className="text-[#a39f9a] text-[11px] font-light m-0">
-                    © {new Date().getFullYear()} Kanso Business SARL. Tous droits réservés.
-                  </Text>
-                </Section>
-              </Section>
+              <Img
+                src={KANSOTEX_ICON}
+                width="34"
+                height="34"
+                alt="Kansotex"
+                style={{ display: "block", margin: "0 auto 14px auto", opacity: 0.85 }}
+              />
+              <Text
+                style={{
+                  fontFamily: FONT_SANS,
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  letterSpacing: "0.2em",
+                  textTransform: "uppercase",
+                  color: C.ink,
+                  margin: "0 0 8px 0",
+                }}
+              >
+                KANSOTEX — In &amp; Outdoor
+              </Text>
+              <Text
+                style={{
+                  fontFamily: FONT_SANS,
+                  fontSize: "12px",
+                  lineHeight: 1.8,
+                  color: C.muted,
+                  margin: "0 0 12px 0",
+                }}
+              >
+                983 Al Massar, Route de Safi, Marrakech 40100
+                <br />
+                <Link href={`mailto:${EMAIL}`} style={{ color: C.muted, textDecoration: "none" }}>
+                  {EMAIL}
+                </Link>
+                {" · "}
+                <Link href={PHONE_HREF} style={{ color: C.muted, textDecoration: "none" }}>
+                  {PHONE}
+                </Link>
+                {" · "}
+                <Link href={SITE_URL} style={{ color: C.goldDark, textDecoration: "none" }}>
+                  kansotex.com
+                </Link>
+              </Text>
 
-            </Container>
-          </Section>
-          
-        </Body>
-      </Tailwind>
+              <Text
+                style={{
+                  fontFamily: FONT_SANS,
+                  fontSize: "10px",
+                  color: "#a39b8e",
+                  margin: 0,
+                  letterSpacing: "0.06em",
+                }}
+              >
+                © {new Date().getFullYear()} Kanso Business SARL · Marrakech, Maroc
+              </Text>
+            </Section>
+          </Container>
+        </Section>
+      </Body>
     </Html>
   );
 };
