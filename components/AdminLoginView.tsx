@@ -201,7 +201,7 @@ export function AdminLoginView() {
                 <motion.div key="sent" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-5">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">Email envoyé</p>
-                    <h1 className="mt-1 font-termina text-[19px] uppercase leading-tight">Vérifiez votre boîte</h1>
+                    <h1 className="mt-1 font-termina text-[19px] uppercase leading-tight">Verifiez votre boite</h1>
                     <p className="mt-2 text-[13px] leading-relaxed text-[#161513]/70">
                       Si un compte administrateur correspond à <strong>{email}</strong>, un lien de réinitialisation valable 30 minutes vient d&apos;être envoyé.
                     </p>
@@ -214,14 +214,14 @@ export function AdminLoginView() {
                     }}
                     className="h-12 w-full rounded-full bg-[#161513] font-termina text-[10px] uppercase tracking-[0.22em] text-[#faf8f5] transition hover:bg-black cursor-pointer"
                   >
-                    Retour à la connexion
+                    Retour connexion
                   </button>
                 </motion.div>
               ) : mode === "forgot" ? (
                 <motion.form key="forgot" onSubmit={handleForgot} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-5">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">Récupération</p>
-                    <h1 className="mt-1 font-termina text-[19px] uppercase leading-tight">Mot de passe oublié</h1>
+                    <h1 className="mt-1 font-termina text-[19px] uppercase leading-tight">Mot de passe oublie</h1>
                     <p className="mt-2 text-[13px] text-[#161513]/60">
                       Saisissez votre email administrateur pour recevoir un lien sécurisé.
                     </p>
@@ -243,7 +243,7 @@ export function AdminLoginView() {
                     disabled={isLoading}
                     className="h-12 w-full rounded-full bg-[#161513] font-termina text-[10px] uppercase tracking-[0.22em] text-[#faf8f5] transition hover:bg-black disabled:opacity-70 cursor-pointer"
                   >
-                    {isLoading ? "Envoi…" : "Envoyer le lien"}
+                    {isLoading ? "Envoi en cours" : "Envoyer le lien"}
                   </button>
 
                   <button

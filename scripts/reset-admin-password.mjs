@@ -22,6 +22,28 @@ function generateTempPassword() {
 }
 
 async function main() {
+  // --- Mode --sql : n'a pas besoin de connexion à la base ----------------------
+  // Génère la requête à coller dans Supabase → SQL Editor.
+  if (process.argv.includes("--sql")) {
+    const email = process.argv.slice(2).find((a) => !a.startsWith("--"))?.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      console.error("Usage : node scripts/reset-admin-password.mjs email@exemple.com --sql");
+      process.exit(1);
+    }
+    const tempPassword = generateTempPassword();
+    const hash = hashPassword(tempPassword);
+    const sql = `INSERT INTO "User" ("id","email","passwordHash","firstName","lastName","role","createdAt","updatedAt")
+VALUES ('${crypto.randomUUID()}','${email}','${hash}','Kansotex','Admin','ADMIN',now(),now())
+ON CONFLICT ("email") DO UPDATE SET "role"='ADMIN', "passwordHash"=EXCLUDED."passwordHash", "updatedAt"=now();`;
+    console.log("\n1) Ouvrez Supabase → votre projet → SQL Editor → New query");
+    console.log("2) Collez cette requête puis cliquez Run :\n");
+    console.log(sql);
+    console.log(`\n3) Connectez-vous sur /admin avec ${email}`);
+    console.log(`   Mot de passe temporaire : ${tempPassword}`);
+    console.log("   puis changez-le immédiatement dans Compte.\n");
+    process.exit(0);
+  }
+
   if (!process.env.DATABASE_URL) {
     console.error("Erreur: DATABASE_URL manquant dans .env");
     process.exit(1);
@@ -32,13 +54,44 @@ async function main() {
   );
   const db = postgres({ contractJson, url: process.env.DATABASE_URL });
 
+  const args = process.argv.slice(2);
+  const create = args.includes("--create");
+  const targetArg = args.find((a) => !a.startsWith("--"))?.trim().toLowerCase();
+
+  // --- Création / promotion d'un compte admin ---------------------------------
+  if (create) {
+    if (!targetArg || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetArg)) {
+      console.error('Usage : node scripts/reset-admin-password.mjs email@exemple.com --create');
+      process.exit(1);
+    }
+    const tempPassword = generateTempPassword();
+    const existing = await db.orm.public.User.where({ email: targetArg }).first();
+    if (existing) {
+      await db.orm.public.User.where({ id: existing.id }).update({ role: "ADMIN", passwordHash: hashPassword(tempPassword) });
+      console.log(`\n✔ Compte existant ${targetArg} passé ADMIN (ancien rôle : ${existing.role})`);
+    } else {
+      await db.orm.public.User.create({
+        id: crypto.randomUUID(),
+        email: targetArg,
+        firstName: "Kansotex",
+        lastName: "Admin",
+        role: "ADMIN",
+        passwordHash: hashPassword(tempPassword),
+      });
+      console.log(`\n✔ Compte ADMIN créé : ${targetArg}`);
+    }
+    console.log(`\n   Mot de passe temporaire : ${tempPassword}\n`);
+    console.log("   Connectez-vous sur /admin puis changez-le immédiatement dans Compte.\n");
+    process.exit(0);
+  }
+
+  // --- Réinitialisation d'un admin existant ------------------------------------
   const admins = await db.orm.public.User.where({ role: "ADMIN" }).all();
   if (!admins.length) {
-    console.error("Aucun compte ADMIN trouvé dans la base de données.");
+    console.error("Aucun compte ADMIN trouvé. Créez-en un : node scripts/reset-admin-password.mjs email@exemple.com --create");
     process.exit(1);
   }
 
-  const targetArg = process.argv[2]?.trim().toLowerCase();
   let target = targetArg
     ? admins.find((a) => a.email.toLowerCase() === targetArg)
     : admins[0];
@@ -47,6 +100,7 @@ async function main() {
     console.error(`\nAucun compte ADMIN trouvé pour "${targetArg}".`);
     console.error("Comptes ADMIN disponibles :");
     for (const a of admins) console.error(`  - ${a.email}`);
+    console.error(`\nPour en faire un compte admin : node scripts/reset-admin-password.mjs ${targetArg} --create`);
     process.exit(1);
   }
 

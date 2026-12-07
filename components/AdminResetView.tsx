@@ -150,7 +150,7 @@ export function AdminResetView({ token, locale }: { token: string; locale: strin
                 <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <h1 className="font-termina text-[17px] uppercase">Mot de passe mis à jour</h1>
+            <h1 className="font-termina text-[17px] uppercase">Mot de passe modifie</h1>
             <p className="text-sm text-[#161513]/60">Redirection vers la page de connexion…</p>
           </div>
         ) : (
