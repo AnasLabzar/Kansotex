@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useDragControls, type PanInfo } from "framer-motion";
 
 // =============================================================================
 // Kansotex admin kit — currency, overlays, forms, tables, toasts
@@ -164,6 +164,49 @@ export async function send<T = Record<string, unknown>>(url: string, method: "PO
 // Overlays
 // ---------------------------------------------------------------------------
 
+/** Locks the page behind an overlay (iOS keeps scrolling the body otherwise). */
+function useScrollLock(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+}
+
+/** True when a drag gesture should dismiss the panel (distance or flick). */
+const dismissed = (offset: number, velocity: number) => offset > 110 || velocity > 650;
+
+/**
+ * Swipe-to-close for side panels on touch screens (mouse drags keep selecting
+ * text). "right" closes by swiping right (panels on the right), "left" the
+ * opposite (menu on the left). Vertical scrolling inside stays native.
+ */
+export function useSwipeToClose(onClose: () => void, direction: "right" | "left" = "right") {
+  const controls = useDragControls();
+  const sign = direction === "right" ? 1 : -1;
+  return {
+    drag: "x" as const,
+    dragListener: false,
+    dragControls: controls,
+    dragDirectionLock: true,
+    dragConstraints: { left: 0, right: 0 },
+    dragElastic: direction === "right" ? { left: 0, right: 0.8 } : { left: 0.8, right: 0 },
+    onDragEnd: (_: unknown, info: PanInfo) => dismissed(sign * info.offset.x, sign * info.velocity.x) && onClose(),
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable], .overflow-x-auto, .no-swipe")) return;
+      controls.start(e);
+    },
+  };
+}
+
+function Grabber({ className = "" }: { className?: string }) {
+  return <span aria-hidden className={`block h-1.5 w-10 rounded-full bg-[#161513]/15 ${className}`} />;
+}
+
 function useEscape(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open) return;
@@ -191,6 +234,8 @@ export function Modal({
   width?: string;
 }) {
   useEscape(open, onClose);
+  useScrollLock(open);
+  const drag = useDragControls();
   return (
     <AnimatePresence>
       {open && (
@@ -201,17 +246,28 @@ export function Modal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ type: "spring", stiffness: 420, damping: 36 }}
-            className={`relative flex max-h-[92vh] w-full ${width} flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_30px_80px_-20px_rgba(22,21,19,0.45)] sm:rounded-3xl`}
+            drag="y"
+            dragListener={false}
+            dragControls={drag}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.7 }}
+            onDragEnd={(_: unknown, info: PanInfo) => dismissed(info.offset.y, info.velocity.y) && onClose()}
+            className={`relative flex max-h-[92dvh] w-full ${width} flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_30px_80px_-20px_rgba(22,21,19,0.45)] sm:rounded-3xl`}
           >
-            <header className="flex items-start justify-between gap-4 border-b border-[#efe9df] px-6 pb-4 pt-5">
+            <div className="flex touch-none justify-center pt-2.5 sm:hidden" onPointerDown={(e) => drag.start(e)}>
+              <Grabber />
+            </div>
+            <header className="flex touch-none items-start justify-between gap-4 border-b border-[#efe9df] px-6 pb-4 pt-3 sm:touch-auto sm:pt-5" onPointerDown={(e) => window.innerWidth < 640 && drag.start(e)}>
               <div>
                 {eyebrow && <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">{eyebrow}</p>}
                 <h2 className="mt-1 text-[17px] font-semibold text-[#161513]">{title}</h2>
               </div>
               <CloseButton onClick={onClose} />
             </header>
-            <div className="kx-scroll flex-1 overflow-y-auto px-6 py-5">{children}</div>
-            {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[#efe9df] bg-[#faf8f5] px-6 py-4">{footer}</footer>}
+            <div className="kx-scroll flex-1 overscroll-contain overflow-y-auto px-6 py-5">{children}</div>
+            {footer && (
+              <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[#efe9df] bg-[#faf8f5] px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</footer>
+            )}
           </motion.div>
         </div>
       )}
@@ -237,6 +293,8 @@ export function Drawer({
   actions?: ReactNode;
 }) {
   useEscape(open, onClose);
+  useScrollLock(open);
+  const swipe = useSwipeToClose(onClose);
   return (
     <AnimatePresence>
       {open && (
@@ -247,9 +305,10 @@ export function Drawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 380, damping: 40 }}
+            {...swipe}
             className="relative flex h-full w-full max-w-[560px] flex-col bg-[#faf8f5] shadow-2xl"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-[#e5dfd5] bg-white px-6 pb-4 pt-5">
+            <header className="flex items-start justify-between gap-4 border-b border-[#e5dfd5] bg-white px-6 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
               <div className="min-w-0">
                 {eyebrow && <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">{eyebrow}</p>}
                 <div className="mt-1 text-[18px] font-semibold leading-snug text-[#161513]">{title}</div>
@@ -259,8 +318,10 @@ export function Drawer({
                 <CloseButton onClick={onClose} />
               </div>
             </header>
-            <div className="kx-scroll flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
-            {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[#e5dfd5] bg-white px-6 py-4">{footer}</footer>}
+            <div className="kx-scroll flex-1 space-y-5 overscroll-contain overflow-y-auto px-6 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+            {footer && (
+              <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[#e5dfd5] bg-white px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</footer>
+            )}
           </motion.aside>
         </div>
       )}
@@ -274,7 +335,7 @@ function CloseButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Fermer"
-      className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e5dfd5] bg-white text-[#161513]/60 transition hover:border-[#161513]/30 hover:text-[#161513] cursor-pointer"
+      className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e5dfd5] bg-white text-[#161513]/60 transition hover:border-[#161513]/30 hover:text-[#161513] active:scale-95 cursor-pointer"
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
         <path d="M6 6l12 12M18 6 6 18" />

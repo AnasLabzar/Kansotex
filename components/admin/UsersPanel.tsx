@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useApi } from "./useApi";
 import { Button, dateTime, Empty, PageTitle, Skeleton, timeAgo } from "./ui";
 import type { AdminUser } from "./types";
+import { useSwipeToClose } from "./kit";
 
 // =============================================================================
 // Utilisateurs — every account, its role and what it can access.
@@ -249,6 +250,7 @@ export function UsersPanel() {
 }
 
 function UserDrawer({ user, onClose, onUpdated }: { user: AdminUser | null; onClose: () => void; onUpdated: (u: AdminUser) => void }) {
+  const swipe = useSwipeToClose(onClose);
   const [role, setRole] = useState("CUSTOMER");
   const [discount, setDiscount] = useState(0);
   const [verified, setVerified] = useState(false);
@@ -325,8 +327,9 @@ function UserDrawer({ user, onClose, onUpdated }: { user: AdminUser | null; onCl
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
+            {...swipe}
           >
-            <header className="flex items-start justify-between gap-3 border-b border-[#e5dfd5] bg-white px-5 py-4">
+            <header className="flex items-start justify-between gap-3 border-b border-[#e5dfd5] bg-white px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar u={user} />
                 <div className="min-w-0">

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button, dateTime, prettyPath, SourceBadge, STATUS_META, StatusPill, TYPE_META } from "./ui";
 import type { Lead } from "./types";
+import { useSwipeToClose } from "./kit";
 
 const DETAIL_LABELS: Record<string, string> = {
   sizes: "Dimension(s)",
@@ -53,6 +54,7 @@ export function LeadDrawer({
   onUpdated: (l: Lead) => void;
   onOpenVisitor?: (visitorId: string) => void;
 }) {
+  const swipe = useSwipeToClose(onClose);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -109,8 +111,9 @@ export function LeadDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
+            {...swipe}
           >
-            <header className="flex items-start justify-between gap-3 border-b border-[#e5dfd5] bg-white px-5 py-4">
+            <header className="flex items-start justify-between gap-3 border-b border-[#e5dfd5] bg-white px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c5a059]">
                   {TYPE_META[lead.type]?.label} · {lead.reference}

@@ -82,6 +82,81 @@ html:has(.kx-admin) {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Command Center — touch-adaptive UI (iPhone, iPad, touchscreens)
+   --------------------------------------------------------------------------- */
+.kx-admin {
+  -webkit-tap-highlight-color: transparent;
+}
+.kx-admin :is(button, a, [role="radio"], [role="switch"], [role="tab"], select, summary) {
+  touch-action: manipulation; /* no double-tap zoom delay */
+}
+/* A finger on a small control: it grows to a comfortable size, then springs back */
+.kx-grow {
+  transform: scale(var(--kx-grow, 1.18)) !important;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 260ms ease !important;
+  box-shadow: 0 10px 28px -10px rgba(22, 21, 19, 0.45), 0 0 0 3px rgba(197, 160, 89, 0.28) !important;
+}
+.kx-press {
+  transform: scale(0.97) !important;
+  transition: transform 120ms ease-out !important;
+}
+.kx-admin :is(button, a, [role="radio"], [role="switch"]) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 200ms;
+}
+/* Ripple under the finger (layer outside React) */
+.kx-ripple-layer {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+}
+.kx-ripple {
+  position: absolute;
+  width: var(--kx-ripple, 72px);
+  height: var(--kx-ripple, 72px);
+  margin: calc(var(--kx-ripple, 72px) / -2) 0 0 calc(var(--kx-ripple, 72px) / -2);
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(197, 160, 89, 0.32) 0%, rgba(197, 160, 89, 0.12) 45%, transparent 70%);
+  animation: kx-ripple 620ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes kx-ripple {
+  from {
+    transform: scale(0.25);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+/* Touch mode: bigger invisible hit areas around small controls */
+html[data-kx-input="touch"] .kx-admin :is(button, [role="radio"], [role="switch"], [role="tab"]):not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
+}
+html[data-kx-input="touch"] .kx-admin :is(button, [role="radio"], [role="switch"], [role="tab"]):not(.absolute):not(.fixed):not(.sticky)::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+/* iOS zooms on fields under 16px: keep them at 16px on touch screens */
+@media (pointer: coarse) {
+  .kx-admin :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-grow,
+  .kx-press {
+    transform: none !important;
+  }
+  .kx-ripple {
+    animation-duration: 1ms;
+  }
+}
+
 /* Bulletproof Cross-Browser Scrollbar Hiding */
 @utility no-scrollbar {
   -ms-overflow-style: none !important;

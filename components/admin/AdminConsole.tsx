@@ -21,7 +21,8 @@ import { FinancePanel, type FinanceTab } from "./FinancePanel";
 import { AgencyPanel, ContentPanel, SeoPanel, SettingsPanel } from "./SitePanels";
 import { CommerceStrip } from "./CommerceStrip";
 import { CommandPalette } from "./CommandPalette";
-import { CurrencySwitch, MoneyProvider, ToastProvider, useMoney } from "./kit";
+import { CurrencySwitch, MoneyProvider, ToastProvider, useMoney, useSwipeToClose } from "./kit";
+import { TouchLayer } from "./TouchLayer";
 import type { AdminFlags, Lead, Live, Order, Section } from "./types";
 import { CopilotDrawer, PROFILE_META, RoleTools, SectionPulse, StatsPanel, TasksDrawer, useTasks } from "./Workspace";
 import type { Profile } from "@/lib/adminInsights";
@@ -210,6 +211,7 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
   return (
     <MoneyProvider>
       <ToastProvider>
+        <TouchLayer />
         <Console flags={flags} locale={locale} />
       </ToastProvider>
     </MoneyProvider>
@@ -224,11 +226,12 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
     moneyRef.current = money;
   }, [money]);
   const [section, setSection] = useState<Section>("overview");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuSwipe = useSwipeToClose(() => setMenuOpen(false), "left");
   const [live, setLive] = useState<Live | null>(null);
   const [openLead, setOpenLead] = useState<Lead | null>(null);
   const [openOrder, setOpenOrder] = useState<Order | null>(null);
   const [lastUpdatedOrder, setLastUpdatedOrder] = useState<Order | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [openVisitor, setOpenVisitor] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Lead | null>(null);
@@ -525,7 +528,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
                 type="button"
                 onClick={() => toggleGroup(g.label)}
                 aria-expanded={open}
-                className={`group flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left transition cursor-pointer ${hasActive ? "text-[#faf8f5]" : "text-white/45 hover:text-white/80"}`}
+                className={`group flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left transition pointer-coarse:py-2.5 cursor-pointer ${hasActive ? "text-[#faf8f5]" : "text-white/45 hover:text-white/80"}`}
               >
                 <span className={hasActive ? "text-[#c5a059]" : "text-current"}>
                   <Icon d={g.icon} className="h-[15px] w-[15px]" />
@@ -549,7 +552,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
                           onClick={() => go(n.id)}
                           aria-current={active ? "page" : undefined}
                           tabIndex={open ? 0 : -1}
-                          className={`group relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-[7px] text-[13px] transition cursor-pointer ${
+                          className={`group relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-[7px] text-[13px] transition pointer-coarse:py-2.5 pointer-coarse:text-[14px] cursor-pointer ${
                             active ? "bg-gradient-to-r from-[#c5a059]/[0.16] to-transparent text-[#faf8f5]" : "text-[#faf8f5]/55 hover:bg-white/[0.04] hover:text-[#faf8f5]"
                           }`}
                         >
@@ -622,11 +625,12 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           <>
             <motion.div className="fixed inset-0 z-[60] bg-[#161513]/50 backdrop-blur-[2px] lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenuOpen(false)} />
             <motion.aside
-              className="fixed inset-y-0 left-0 z-[61] flex w-[284px] max-w-[86vw] flex-col bg-[#161513] text-[#faf8f5] shadow-2xl lg:hidden"
+              className="fixed inset-y-0 left-0 z-[61] flex w-[300px] max-w-[86vw] flex-col bg-[#161513] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-[#faf8f5] shadow-2xl lg:hidden"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", stiffness: 380, damping: 40 }}
+              {...menuSwipe}
             >
               {sidebar}
             </motion.aside>
@@ -635,7 +639,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
       </AnimatePresence>
 
       {/* ---------------- Top bar ---------------- */}
-      <header className="sticky top-0 z-30 border-b border-[#e5dfd5]/80 bg-[#f8f6f0]/85 backdrop-blur-xl lg:ml-[256px]">
+      <header className="sticky top-0 z-30 border-b border-[#e5dfd5]/80 bg-[#f8f6f0]/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:ml-[256px]">
         <div className="flex h-16 items-center gap-2.5 px-4 sm:px-6 lg:px-8">
           <button
             type="button"
@@ -655,7 +659,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="hidden h-9 w-[190px] items-center gap-2 rounded-full border border-[#e5dfd5] bg-white px-3.5 text-[12px] text-[#161513]/40 transition hover:border-[#161513]/25 md:flex xl:w-[250px] cursor-pointer"
+            className="hidden h-9 w-[250px] items-center gap-2 rounded-full border border-[#e5dfd5] bg-white px-3.5 text-[12px] text-[#161513]/40 transition hover:border-[#161513]/25 xl:flex cursor-pointer"
           >
             <Icon d={I.search} className="h-4 w-4" />
             <span className="flex-1 text-left">Rechercher partout…</span>
@@ -665,7 +669,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Rechercher"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e5dfd5] bg-white md:hidden cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e5dfd5] bg-white xl:hidden cursor-pointer"
           >
             <Icon d={I.search} className="h-4 w-4" />
           </button>
@@ -843,8 +847,15 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
                 type="button"
                 onClick={() => go(n.id)}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium cursor-pointer ${active ? "text-[#161513]" : "text-[#161513]/45"}`}
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition active:scale-95 cursor-pointer ${active ? "text-[#161513]" : "text-[#161513]/45"}`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="kx-bottom-active"
+                    transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                    className="absolute inset-x-2 top-1.5 bottom-1.5 -z-0 rounded-2xl bg-[#161513]/[0.06]"
+                  />
+                )}
                 {active && <span className="absolute top-0 h-[2px] w-8 rounded-b bg-[#c5a059]" />}
                 <span className="relative">
                   <Icon d={n.icon} className="h-5 w-5" />
@@ -856,7 +867,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
               </button>
             );
           })}
-          <button type="button" onClick={() => setMenuOpen(true)} className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-[#161513]/45 cursor-pointer">
+          <button type="button" onClick={() => setMenuOpen(true)} className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium text-[#161513]/45 transition active:scale-95 cursor-pointer">
             <Icon d={I.menu} className="h-5 w-5" />
             Menu
           </button>

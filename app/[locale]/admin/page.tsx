@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { smtpConfig } from "@/lib/mailer";
 import { AdminLoginView } from "@/components/AdminLoginView";
 import { AdminConsole } from "@/components/admin/AdminConsole";
@@ -7,6 +7,14 @@ import { trackingReady } from "@/lib/adminData";
 import { googleConfig } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
+
+// Edge-to-edge on iPhone (safe areas handled in the console) and a matching browser bar
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#f8f6f0",
+};
 export const revalidate = 0;
 
 export async function generateMetadata(): Promise<Metadata> {

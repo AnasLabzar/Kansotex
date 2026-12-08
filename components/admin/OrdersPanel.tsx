@@ -17,7 +17,7 @@ import {
   timeAgo,
 } from "./ui";
 import type { Order } from "./types";
-import { useMoney } from "./kit";
+import { useMoney, useSwipeToClose } from "./kit";
 
 type OrdersResponse = { orders: Order[]; counts: { status: string; n: number }[] };
 
@@ -189,6 +189,7 @@ export function OrderDrawer({
   onUpdated: (o: Order) => void;
   onOpenVisitor: (id: string) => void;
 }) {
+  const swipe = useSwipeToClose(onClose);
   const { fmt: money } = useMoney();
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
@@ -247,8 +248,9 @@ export function OrderDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
+            {...swipe}
           >
-            <header className="flex items-start justify-between gap-3 border-b border-[#e5dfd5] bg-white px-5 py-4">
+            <header className="flex items-start justify-between gap-3 border-b border-[#e5dfd5] bg-white px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
               <div className="min-w-0">
                 <p className="font-mono text-[11px] font-semibold text-[#c5a059]">{order.reference}</p>
                 <h2 className="mt-1 truncate text-lg font-bold">{fullName(order)}</h2>

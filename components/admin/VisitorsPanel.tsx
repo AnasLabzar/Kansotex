@@ -22,6 +22,7 @@ import {
   TYPE_META,
 } from "./ui";
 import type { Lead, TrackEvent, Visitor } from "./types";
+import { useSwipeToClose } from "./kit";
 
 export function visitorName(v: Pick<Visitor, "id" | "name">) {
   return v.name || `Visiteur ${v.id.slice(0, 4).toUpperCase()}`;
@@ -165,6 +166,7 @@ function eventDetail(e: TrackEvent): string {
 }
 
 export function VisitorDrawer({ visitorId, onClose, onOpenLead }: { visitorId: string | null; onClose: () => void; onOpenLead: (l: Lead) => void }) {
+  const swipe = useSwipeToClose(onClose);
   const { data, loading, error } = useApi<Journey>(visitorId ? `/api/admin/visitors?id=${encodeURIComponent(visitorId)}` : null);
 
   // Group events by session (most recent first)
@@ -200,8 +202,9 @@ export function VisitorDrawer({ visitorId, onClose, onOpenLead }: { visitorId: s
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
+            {...swipe}
           >
-            <header className="flex items-start justify-between gap-3 border-b border-[#e5dfd5] bg-white px-5 py-4">
+            <header className="flex items-start justify-between gap-3 border-b border-[#e5dfd5] bg-white px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c5a059]">Parcours visiteur</p>
                 <h2 className="mt-1 truncate text-lg font-bold">{v ? visitorName(v) : "…"}</h2>
