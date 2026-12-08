@@ -378,16 +378,18 @@ export class LLMRouter {
       // 1. Google Gemini (Free Tier / 15 RPM / 1M TPM)
       {
         id: "gemini",
-        name: "Google Gemini (gemini-2.0-flash)",
+        name: `Google Gemini (${process.env.GEMINI_MODEL || "gemini-flash-latest"})`,
         isAvailable: () => Boolean(process.env.GEMINI_API_KEY) && !this.isCoolingDown("gemini"),
-        execute: (opt) => this.callGemini(opt, "gemini-2.0-flash"),
+        // "-latest" alias: survives Google's model retirements (gemini-2.0-flash now returns 404)
+        execute: (opt) => this.callGemini(opt, process.env.GEMINI_MODEL || "gemini-flash-latest"),
       },
       // 2. Groq (Free high-speed Llama 3.3 70B)
       {
         id: "groq",
-        name: "Groq (llama-3.3-70b-versatile)",
+        name: `Groq (${process.env.GROQ_MODEL || "openai/gpt-oss-120b"})`,
         isAvailable: () => Boolean(process.env.GROQ_API_KEY) && !this.isCoolingDown("groq"),
-        execute: (opt) => this.callGroq(opt, "llama-3.3-70b-versatile"),
+        // llama-3.3-70b-versatile is no longer served by Groq
+        execute: (opt) => this.callGroq(opt, process.env.GROQ_MODEL || "openai/gpt-oss-120b"),
       },
       // 3. OpenRouter Free Models
       {

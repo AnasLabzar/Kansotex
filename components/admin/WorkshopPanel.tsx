@@ -14,6 +14,8 @@ type B2BOrder = {
   updatedAt: string;
   customer: { name: string; company: string | null; email: string | null; role: string | null; ice: string | null; discount: number } | null;
   lines: { variantId: string; quantity: number; unitPrice: number; label: string }[];
+  segment?: "B2B" | "B2C";
+  test?: boolean;
 };
 type Quote = { id: string; reference: string; status: string; pdfUrl: string | null; createdAt: string; customer: B2BOrder["customer"] };
 type Workshop = { orders: B2BOrder[]; quotes: Quote[] };
@@ -111,7 +113,13 @@ export function WorkshopPanel({ onGo }: { onGo: (s: "finance-invoices") => void 
                           onClick={() => setOpen(o)}
                           className="block w-full rounded-xl border border-[#e5dfd5] bg-white p-3.5 text-left shadow-[0_1px_0_rgba(22,21,19,0.04)] transition hover:-translate-y-0.5 hover:border-[#c5a059]/60 hover:shadow-[0_14px_30px_-20px_rgba(22,21,19,0.4)] cursor-pointer"
                         >
-                          <p className="font-mono text-[10px] font-semibold text-[#161513]/45">{o.reference}</p>
+                          <p className="flex items-center justify-between gap-2 font-mono text-[10px] font-semibold text-[#161513]/45">
+                            {o.reference}
+                            <span className="flex gap-1 font-sans">
+                              {o.test && <span className="rounded bg-[#f7e6e1] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#8a3220]">Démo</span>}
+                              {o.segment && <span className="rounded bg-[#f3eee5] px-1.5 py-0.5 text-[9px] font-semibold text-[#161513]/60">{o.segment}</span>}
+                            </span>
+                          </p>
                           <p className="mt-1 truncate text-[13px] font-semibold">{o.customer?.company || o.customer?.name || "Client"}</p>
                           {o.customer?.company && <p className="truncate text-[11px] text-[#161513]/50">{o.customer.name}</p>}
                           <div className="mt-3 flex items-end justify-between">

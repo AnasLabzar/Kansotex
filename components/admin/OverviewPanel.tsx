@@ -21,7 +21,8 @@ import {
   timeAgo,
   TYPE_META,
 } from "./ui";
-import { money, OrderStatusPill } from "./ui";
+import { OrderStatusPill } from "./ui";
+import { useMoney } from "./kit";
 import type { Lead, Order, Overview } from "./types";
 
 const RANGES = [
@@ -40,13 +41,16 @@ export function OverviewPanel({
   onOpenOrder,
   onGo,
   commerce,
+  tools,
 }: {
   commerce?: React.ReactNode;
+  tools?: React.ReactNode;
   onOpenLead: (l: Lead) => void;
   onOpenOrder: (o: Order) => void;
   onGo: (s: "leads" | "orders" | "visitors" | "live") => void;
 }) {
   const [days, setDays] = useState(30);
+  const { fmt: money } = useMoney();
   const [tableView, setTableView] = useState(false);
   const { data, error, loading } = useApi<Overview>(`/api/admin/overview?days=${days}`, { refreshMs: 60_000 });
 
@@ -55,6 +59,8 @@ export function OverviewPanel({
       <PageTitle title="Tableau de bord" eyebrow={`Vue d'ensemble · ${days} derniers jours`}>
         <Segmented options={RANGES} value={days} onChange={setDays} />
       </PageTitle>
+
+      {tools}
 
       {commerce && (
         <>

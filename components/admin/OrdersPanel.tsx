@@ -7,7 +7,7 @@ import {
   Button,
   dateTime,
   Empty,
-  money,
+  money as originalMoney,
   ORDER_STATUS_META,
   OrderStatusPill,
   PageTitle,
@@ -17,6 +17,7 @@ import {
   timeAgo,
 } from "./ui";
 import type { Order } from "./types";
+import { useMoney } from "./kit";
 
 type OrdersResponse = { orders: Order[]; counts: { status: string; n: number }[] };
 
@@ -25,7 +26,7 @@ const fullName = (o: Order) => `${o.firstName} ${o.lastName}`.trim() || "Client"
 function waLink(o: Order) {
   const digits = (o.phone || "").replace(/\D/g, "");
   const intl = digits.startsWith("0") && digits.length === 10 ? `212${digits.slice(1)}` : digits;
-  const text = encodeURIComponent(`Bonjour ${o.firstName}, ici Kansotex. Nous avons bien reçu votre commande ${o.reference} (${money(o.total, o.currency)}). `);
+  const text = encodeURIComponent(`Bonjour ${o.firstName}, ici Kansotex. Nous avons bien reçu votre commande ${o.reference} (${originalMoney(o.total, o.currency)}). `);
   return `https://wa.me/${intl}?text=${text}`;
 }
 
@@ -38,6 +39,7 @@ export function OrdersPanel({
   refreshKey: number;
   lastUpdated: Order | null;
 }) {
+  const { fmt: money } = useMoney();
   const [status, setStatus] = useState("ALL");
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -187,6 +189,7 @@ export function OrderDrawer({
   onUpdated: (o: Order) => void;
   onOpenVisitor: (id: string) => void;
 }) {
+  const { fmt: money } = useMoney();
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

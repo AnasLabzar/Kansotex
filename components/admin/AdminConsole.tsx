@@ -11,7 +11,7 @@ import { LivePanel } from "./LivePanel";
 import { GooglePanel } from "./GooglePanel";
 import { AccountPanel } from "./AccountPanel";
 import { OrderDrawer, OrdersPanel } from "./OrdersPanel";
-import { money, timeAgo, TYPE_META } from "./ui";
+import { timeAgo, TYPE_META } from "./ui";
 import { UsersPanel } from "./UsersPanel";
 import { CatalogPanel, CollectionsPanel } from "./CatalogPanel";
 import { StockPanel } from "./StockPanel";
@@ -21,8 +21,10 @@ import { FinancePanel, type FinanceTab } from "./FinancePanel";
 import { AgencyPanel, ContentPanel, SeoPanel, SettingsPanel } from "./SitePanels";
 import { CommerceStrip } from "./CommerceStrip";
 import { CommandPalette } from "./CommandPalette";
-import { CurrencySwitch, MoneyProvider, ToastProvider } from "./kit";
+import { CurrencySwitch, MoneyProvider, ToastProvider, useMoney } from "./kit";
 import type { AdminFlags, Lead, Live, Order, Section } from "./types";
+import { CopilotDrawer, PROFILE_META, RoleTools, SectionPulse, StatsPanel, TasksDrawer, useTasks } from "./Workspace";
+import type { Profile } from "@/lib/adminInsights";
 
 // =============================================================================
 // KANSOTEX COMMAND CENTER — shell, navigation and live notifications
@@ -39,7 +41,7 @@ type Notif =
 function notifTitle(n: Notif) {
   return n.kind === "lead" ? `${TYPE_META[n.lead.type]?.label} · ${n.lead.name}` : `Commande · ${n.order.firstName} ${n.order.lastName}`;
 }
-function notifBody(n: Notif) {
+function notifBody(n: Notif, money: (amount: number, from?: string) => string) {
   return n.kind === "lead" ? n.lead.summary : `${n.order.reference} · ${money(n.order.total, n.order.currency)}`;
 }
 
@@ -75,6 +77,17 @@ const I = {
   site: <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6m4-3h6v6m-11 5L21 3" />,
   sound: <path d="M11 5 6 9H2v6h4l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />,
   mute: <path d="M11 5 6 9H2v6h4l5 4V5Zm12 4-6 6m0-6 6 6" />,
+  stats: <path d="M4 20V10m6 10V4m6 16v-7m4 7H2" />,
+  tasks: <path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />,
+  spark: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />,
+  chevron: <path d="m9 6 6 6-6 6" />,
+  pilot: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5 3-7-7 3 4 4Z" />,
+  devis: <path d="M7 3h7l5 5v13H7V3Zm7 0v5h5M10 12h6m-6 4h4" />,
+  ecom: <path d="M5 8h14l-1 12H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2" />,
+  atelier: <path d="M21 8 12 3 3 8m18 0-9 5m9-5v8l-9 5m0-8L3 8m9 5v8M3 8v8l9 5" />,
+  money: <path d="M3 7h18v12H3V7Zm9 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />,
+  globe: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.8 3.8 5.8 3.8 9s-1.3 6.2-3.8 9c-2.5-2.8-3.8-5.8-3.8-9S9.5 5.8 12 3Z" />,
+  admin: <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z" />,
 };
 
 function Icon({ d, className = "h-[18px] w-[18px]" }: { d: React.ReactNode; className?: string }) {
@@ -123,11 +136,13 @@ function playChime(ctxRef: React.MutableRefObject<AudioContext | null>, kind: "l
 }
 
 type NavItem = { id: Section; label: string; icon: React.ReactNode; keywords?: string };
-const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+const NAV_GROUPS: { label: string; icon: React.ReactNode; items: NavItem[] }[] = [
   {
     label: "Pilotage",
+    icon: I.pilot,
     items: [
       { id: "overview", label: "Tableau de bord", icon: I.overview, keywords: "accueil kpi" },
+      { id: "stats", label: "Statistiques", icon: I.stats, keywords: "analytics progression sante objectifs" },
       { id: "live", label: "En direct", icon: I.live, keywords: "temps reel en ligne" },
       { id: "visitors", label: "Visiteurs", icon: I.visitors, keywords: "audience parcours" },
       { id: "google", label: "Google", icon: I.google, keywords: "analytics search console ga4" },
@@ -135,6 +150,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Phase devis",
+    icon: I.devis,
     items: [
       { id: "leads", label: "Demandes de devis", icon: I.leads, keywords: "devis contact lit prospects demande-lit sans prix" },
       { id: "workshop", label: "Chantiers & confection", icon: I.workshop, keywords: "atelier b2b production devis" },
@@ -142,6 +158,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "E-commerce",
+    icon: I.ecom,
     items: [
       { id: "orders", label: "Commandes", icon: I.orders, keywords: "boutique panier site checkout paiement" },
       { id: "customers", label: "Clients & B2B", icon: I.customers, keywords: "crm hotels architectes" },
@@ -150,6 +167,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Atelier & stock",
+    icon: I.atelier,
     items: [
       { id: "catalog", label: "Produits & tissus", icon: I.catalog, keywords: "catalogue sku prix" },
       { id: "stock", label: "Stocks & rouleaux", icon: I.stock, keywords: "inventaire bains lots mouvements metrage" },
@@ -158,6 +176,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Finances",
+    icon: I.money,
     items: [
       { id: "finance-revenue", label: "Revenus", icon: I.revenue, keywords: "chiffre affaires ca marge" },
       { id: "finance-invoices", label: "Factures", icon: I.invoices, keywords: "facturation tva dgi" },
@@ -167,6 +186,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Site",
+    icon: I.globe,
     items: [
       { id: "content", label: "Contenu & blog", icon: I.content, keywords: "articles journal" },
       { id: "seo", label: "SEO", icon: I.seo, keywords: "mots cles referencement" },
@@ -175,6 +195,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Administration",
+    icon: I.admin,
     items: [
       { id: "users", label: "Utilisateurs", icon: I.users, keywords: "roles acces remises" },
       { id: "settings", label: "Paramètres", icon: I.settings, keywords: "ice tva facture seuils configuration" },
@@ -196,6 +217,12 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
 }
 
 function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
+  const { fmt: money } = useMoney();
+  // Latest formatter for the polling callback (stable identity, current currency)
+  const moneyRef = useRef(money);
+  useEffect(() => {
+    moneyRef.current = money;
+  }, [money]);
   const [section, setSection] = useState<Section>("overview");
   const [live, setLive] = useState<Live | null>(null);
   const [openLead, setOpenLead] = useState<Lead | null>(null);
@@ -211,6 +238,48 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
   const [sound, setSound] = useState(true);
   const [browserNotif, setBrowserNotif] = useState<NotificationPermission | "unsupported">("default");
   const [leadsRefresh, setLeadsRefresh] = useState(0);
+  // Workspace: work profile, collapsible menu groups, tasks & copilot
+  const [profile, setProfileState] = useState<Profile>("direction");
+  const [fullMenu, setFullMenu] = useState(false);
+  const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const [tasksOpen, setTasksOpen] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
+  const { data: tasksData, setData: setTasksData } = useTasks();
+  const tasks = tasksData?.tasks || [];
+  const setTasks = useCallback((t: typeof tasks) => setTasksData({ tasks: t }), [setTasksData]);
+  const openTaskCount = tasks.filter((t) => !t.done && (t.profile === "all" || t.profile === profile || profile === "direction")).length;
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        setClosedGroups(JSON.parse(localStorage.getItem("ktx_admin_closed_groups") || "[]"));
+      } catch {
+        // ignore
+      }
+    });
+    fetch("/api/admin/profile", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => j.success && j.profile && setProfileState(j.profile))
+      .catch(() => undefined);
+  }, []);
+
+  const toggleGroup = (label: string) =>
+    setClosedGroups((list) => {
+      const next = list.includes(label) ? list.filter((x) => x !== label) : [...list, label];
+      localStorage.setItem("ktx_admin_closed_groups", JSON.stringify(next));
+      return next;
+    });
+
+  const changeProfile = (p: Profile) => {
+    setProfileState(p);
+    void fetch("/api/admin/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: p }) });
+  };
+
+  const allowed = PROFILE_META[profile].sections;
+  const visibleGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: fullMenu || allowed === "all" ? g.items : g.items.filter((n) => allowed.includes(n.id)),
+  })).filter((g) => g.items.length > 0);
   const audio = useRef<AudioContext | null>(null);
   const seenAt = useRef<string | null>(null);
   const firstPoll = useRef(true);
@@ -328,7 +397,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           if (soundRef.current) playChime(audio, freshOrders.length ? "order" : "lead");
           if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
             for (const n of fresh.slice(0, 3)) {
-              new Notification(n.kind === "order" ? "Nouvelle commande" : "Nouvelle demande", { body: `${notifTitle(n)} — ${notifBody(n)}`, icon: "/icon.png", tag: n.id });
+              new Notification(n.kind === "order" ? "Nouvelle commande" : "Nouvelle demande", { body: `${notifTitle(n)} — ${notifBody(n, moneyRef.current)}`, icon: "/icon.png", tag: n.id });
             }
           }
           setLeadsRefresh((n) => n + 1);
@@ -406,12 +475,30 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
 
   const sidebar = (
     <>
-      <div className="px-6 pb-6 pt-7">
-        <Image src="/KANSOTEX-marque-1-white.png" alt="Kansotex" width={500} height={120} className="h-auto w-[128px]" priority />
-        <div className="mt-3 flex items-center gap-2">
-          <span className="h-px w-5 bg-[#c5a059]/70" />
-          <p className="text-[9px] font-semibold uppercase tracking-[0.32em] text-[#c5a059]">Command Center</p>
+      <div className="px-6 pb-5 pt-7">
+        <button type="button" onClick={() => go("overview")} className="block cursor-pointer" aria-label="Tableau de bord">
+          <Image src="/KANSOTEX-marque-1-white.png" alt="Kansotex" width={500} height={120} className="h-auto w-[176px]" priority />
+        </button>
+        <div className="mt-3.5 flex items-center gap-2">
+          <span className="h-px w-6 bg-[#c5a059]/70" />
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.34em] text-[#c5a059]">Command Center</p>
         </div>
+        <label className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.07]">
+          <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/35">Rôle</span>
+          <select
+            value={profile}
+            onChange={(e) => changeProfile(e.target.value as Profile)}
+            className="min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-right text-[12px] font-semibold text-[#faf8f5] outline-none"
+            aria-label="Mon rôle dans l'équipe"
+          >
+            {Object.entries(PROFILE_META).map(([k, v]) => (
+              <option key={k} value={k} className="bg-[#161513]">
+                {v.label}
+              </option>
+            ))}
+          </select>
+          <span className="text-[10px] text-[#c5a059]">▾</span>
+        </label>
       </div>
       <div className="px-3 pb-3">
         <button
@@ -427,44 +514,73 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           <kbd className="rounded border border-white/10 px-1.5 text-[10px] text-white/40">Ctrl K</kbd>
         </button>
       </div>
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4 kx-scroll-dark" aria-label="Administration">
-        {NAV_GROUPS.map((g) => (
-          <div key={g.label}>
-            <p className="px-3 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.28em] text-white/30">{g.label}</p>
-            <div className="space-y-px">
-              {g.items.map((n) => {
-                const active = section === n.id;
-                const b = badge(n.id);
-                return (
-                  <button
-                    key={n.id}
-                    type="button"
-                    onClick={() => go(n.id)}
-                    aria-current={active ? "page" : undefined}
-                    className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition cursor-pointer ${
-                      active ? "bg-gradient-to-r from-[#c5a059]/[0.16] to-transparent text-[#faf8f5]" : "text-[#faf8f5]/55 hover:bg-white/[0.04] hover:text-[#faf8f5]"
-                    }`}
-                  >
-                    {active && <span className="absolute left-0 top-2 bottom-2 w-[2px] rounded-r bg-[#c5a059]" />}
-                    <span className={active ? "text-[#c5a059]" : "text-current"}>
-                      <Icon d={n.icon} className="h-[17px] w-[17px]" />
-                    </span>
-                    <span className="flex-1 text-left">{n.label}</span>
-                    {b > 0 && (
-                      <span
-                        className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums ${
-                          n.id === "live" ? "bg-[#5fbf7a]/15 text-[#8fe0a6]" : "bg-[#c5a059] text-[#161513]"
-                        }`}
-                      >
-                        {b}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+      <nav className="flex-1 space-y-2 overflow-y-auto px-3 pb-4 kx-scroll-dark" aria-label="Administration">
+        {visibleGroups.map((g) => {
+          const hasActive = g.items.some((n) => n.id === section);
+          const open = hasActive || !closedGroups.includes(g.label);
+          const groupBadge = g.items.reduce((t, n) => t + (n.id === "live" ? 0 : badge(n.id)), 0);
+          return (
+            <div key={g.label}>
+              <button
+                type="button"
+                onClick={() => toggleGroup(g.label)}
+                aria-expanded={open}
+                className={`group flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left transition cursor-pointer ${hasActive ? "text-[#faf8f5]" : "text-white/45 hover:text-white/80"}`}
+              >
+                <span className={hasActive ? "text-[#c5a059]" : "text-current"}>
+                  <Icon d={g.icon} className="h-[15px] w-[15px]" />
+                </span>
+                <span className="flex-1 text-[10px] font-semibold uppercase tracking-[0.24em]">{g.label}</span>
+                {!open && groupBadge > 0 && <span className="rounded-full bg-[#c5a059] px-1.5 text-[9px] font-bold leading-4 text-[#161513]">{groupBadge}</span>}
+                <span className={`transition-transform duration-200 ${open ? "rotate-90" : ""}`}>
+                  <Icon d={I.chevron} className="h-3 w-3" />
+                </span>
+              </button>
+              <div className={`grid transition-[grid-template-rows] duration-300 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                <div className="overflow-hidden">
+                  <div className="relative ml-[18px] mt-0.5 space-y-px border-l border-white/[0.08] pl-2">
+                    {g.items.map((n) => {
+                      const active = section === n.id;
+                      const b = badge(n.id);
+                      return (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => go(n.id)}
+                          aria-current={active ? "page" : undefined}
+                          tabIndex={open ? 0 : -1}
+                          className={`group relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-[7px] text-[13px] transition cursor-pointer ${
+                            active ? "bg-gradient-to-r from-[#c5a059]/[0.16] to-transparent text-[#faf8f5]" : "text-[#faf8f5]/55 hover:bg-white/[0.04] hover:text-[#faf8f5]"
+                          }`}
+                        >
+                          {active && <span className="absolute -left-[9px] top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#c5a059]" />}
+                          <span className={active ? "text-[#c5a059]" : "text-current opacity-80"}>
+                            <Icon d={n.icon} className="h-[16px] w-[16px]" />
+                          </span>
+                          <span className="flex-1 truncate text-left">{n.label}</span>
+                          {b > 0 && (
+                            <span
+                              className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums ${
+                                n.id === "live" ? "bg-[#5fbf7a]/15 text-[#8fe0a6]" : "bg-[#c5a059] text-[#161513]"
+                              }`}
+                            >
+                              {b}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
+        {allowed !== "all" && (
+          <button type="button" onClick={() => setFullMenu((v) => !v)} className="w-full px-3 text-left text-[11px] text-white/35 hover:text-white/70 cursor-pointer">
+            {fullMenu ? `← Menu ${PROFILE_META[profile].label} uniquement` : "Afficher tout le menu →"}
+          </button>
+        )}
         <div className="border-t border-white/[0.07] pt-3">
           <a
             href={`/${locale}`}
@@ -539,7 +655,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="hidden h-9 w-[260px] items-center gap-2 rounded-full border border-[#e5dfd5] bg-white px-3.5 text-[12px] text-[#161513]/40 transition hover:border-[#161513]/25 md:flex cursor-pointer"
+            className="hidden h-9 w-[190px] items-center gap-2 rounded-full border border-[#e5dfd5] bg-white px-3.5 text-[12px] text-[#161513]/40 transition hover:border-[#161513]/25 md:flex xl:w-[250px] cursor-pointer"
           >
             <Icon d={I.search} className="h-4 w-4" />
             <span className="flex-1 text-left">Rechercher partout…</span>
@@ -566,6 +682,30 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5fbf7a]" />
             </span>
             <span className="tabular-nums">{onlineCount}</span> en ligne
+          </button>
+          <button
+            type="button"
+            onClick={() => setCopilotOpen(true)}
+            aria-label="Copilote IA"
+            title="Copilote IA : diagnostic et plan d'action"
+            className="flex h-9 items-center gap-1.5 rounded-full bg-[#161513] px-3 text-[12px] font-semibold text-[#faf8f5] transition hover:bg-[#2a2824] cursor-pointer"
+          >
+            <span className="text-[#c5a059]">
+              <Icon d={I.spark} className="h-4 w-4" />
+            </span>
+            <span className="hidden md:inline">Copilote</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTasksOpen(true)}
+            aria-label={`Tâches (${openTaskCount} ouvertes)`}
+            title="Tâches de l'équipe"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#e5dfd5] bg-white text-[#161513]/70 hover:text-[#161513] cursor-pointer"
+          >
+            <Icon d={I.tasks} className="h-4 w-4" />
+            {openTaskCount > 0 && (
+              <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-[#161513] px-1 text-center text-[10px] font-bold leading-[18px] text-[#c5a059] tabular-nums">{openTaskCount}</span>
+            )}
           </button>
           <button
             type="button"
@@ -619,7 +759,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
                           <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-[#c5a059]"}`} />
                           <span className="min-w-0 flex-1">
                             <span className="block text-xs font-semibold">{notifTitle(n)}</span>
-                            <span className="block truncate text-[11px] text-[#161513]/55">{notifBody(n)}</span>
+                            <span className="block truncate text-[11px] text-[#161513]/55">{notifBody(n, money)}</span>
                           </span>
                           <span className="text-[10px] text-[#161513]/40">{timeAgo(n.at)}</span>
                         </button>
@@ -643,7 +783,17 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
             </div>
           )}
           <motion.div key={section.startsWith("finance-") ? "finance" : section} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
-            {section === "overview" && <OverviewPanel onOpenLead={setOpenLead} onOpenOrder={setOpenOrder} onGo={go} commerce={<CommerceStrip onGo={go} />} />}
+            {section !== "overview" && section !== "stats" && <SectionPulse section={section} onGo={go} />}
+            {section === "overview" && (
+              <OverviewPanel
+                onOpenLead={setOpenLead}
+                onOpenOrder={setOpenOrder}
+                onGo={go}
+                tools={<RoleTools profile={profile} onGo={go} onTasks={() => setTasksOpen(true)} onCopilot={() => setCopilotOpen(true)} />}
+                commerce={<CommerceStrip onGo={go} />}
+              />
+            )}
+            {section === "stats" && <StatsPanel onGo={go} />}
             {section === "orders" && <OrdersPanel onOpenOrder={setOpenOrder} refreshKey={leadsRefresh} lastUpdated={lastUpdatedOrder} />}
             {section === "leads" && <LeadsPanel onOpenLead={setOpenLead} refreshKey={leadsRefresh} lastUpdated={lastUpdated} />}
             {section === "visitors" && <VisitorsPanel onOpenVisitor={setOpenVisitor} />}
@@ -713,6 +863,9 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
         </div>
       </nav>
 
+      <TasksDrawer open={tasksOpen} onClose={() => setTasksOpen(false)} profile={profile} tasks={tasks} setTasks={setTasks} onGo={go} />
+      <CopilotDrawer open={copilotOpen} onClose={() => setCopilotOpen(false)} profile={profile} tasks={tasks} setTasks={setTasks} onGo={go} />
+
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -743,7 +896,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
                   {t.kind === "order" ? "Nouvelle commande" : "Nouvelle demande"}
                 </span>
                 <span className="block truncate text-sm font-semibold">{t.kind === "order" ? `${t.order.firstName} ${t.order.lastName}` : t.lead.name}</span>
-                <span className="block truncate text-[11px] text-[#faf8f5]/65">{notifBody(t)}</span>
+                <span className="block truncate text-[11px] text-[#faf8f5]/65">{notifBody(t, money)}</span>
               </span>
             </motion.button>
           ))}

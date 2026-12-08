@@ -411,7 +411,34 @@ export type B2BOrder = {
   userId: string | null;
   customer: { name: string; company: string | null; email: string | null; role: string | null; ice: string | null; discount: number } | null;
   lines: { variantId: string; quantity: number; unitPrice: number; label: string }[];
+  segment: "B2B" | "B2C";
+  test: boolean;
 };
+
+const PRO_ROLES = ["ARCHITECT", "DECORATOR", "HOTEL"];
+
+/**
+ * Demo / test data guard: an order with no line, no customer, or placed by the
+ * team itself is not a real sale and must never feed revenue or KPIs.
+ */
+function isTestB2B(u: any, lineCount: number) {
+  return lineCount === 0 || !u || u.role === "ADMIN";
+}
+function isTestShop(o: any, adminEmails: Set<string>) {
+  return (Number(o.itemsCount) || 0) === 0 || (!!o.email && adminEmails.has(String(o.email).toLowerCase()));
+}
+/** B2B vs B2C is read from the order itself (pro account, company, ICE), not from the table it lives in. */
+function segmentOfShop(o: any): "B2B" | "B2C" {
+  return o.customerType === "pro" || o.company || o.iceNumber ? "B2B" : "B2C";
+}
+function segmentOfUser(u: any): "B2B" | "B2C" {
+  return u && (PRO_ROLES.includes(u.role) || u.companyName || u.siret) ? "B2B" : "B2C";
+}
+function countBy<T>(rows: T[], key: (r: T) => string) {
+  const m = new Map<string, number>();
+  for (const r of rows) m.set(key(r), (m.get(key(r)) || 0) + 1);
+  return m;
+}
 
 function userName(u: any) {
   return u ? `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.email : "";
@@ -444,6 +471,8 @@ export async function getWorkshop() {
     updatedAt: iso(o.updatedAt),
     userId: o.userId ?? null,
     customer: customer(o.userId),
+    segment: segmentOfUser(o.userId ? uById.get(o.userId) : null),
+    test: isTestB2B(o.userId ? uById.get(o.userId) : null, lines.filter((l: any) => l.orderId === o.id).length),
     lines: lines
       .filter((l: any) => l.orderId === o.id)
       .map((l: any) => {
@@ -482,6 +511,15 @@ export async function getCustomers() {
     orm.Order.all(),
     safe(orm.Lead.all(), [] as any[]),
   ]);
+  {
+    const lineCount = countBy(await safe(orm.OrderLine.all(), [] as any[]), (l: any) => l.orderId);
+    const uMap = new Map<string, any>(users.map((u: any) => [u.id, u]));
+    const admins = new Set<string>(users.filter((u: any) => u.role === "ADMIN" && u.email).map((u: any) => String(u.email).toLowerCase()));
+    const realOrders = orders.filter((o: any) => !isTestB2B(o.userId ? uMap.get(o.userId) : null, lineCount.get(o.id) || 0));
+    const realShop = shop.filter((o: any) => !isTestShop(o, admins));
+    orders.splice(0, orders.length, ...realOrders);
+    shop.splice(0, shop.length, ...realShop);
+  }
   type C = {
     key: string;
     name: string;
@@ -680,6 +718,12 @@ export type Sale = {
   createdAt: string;
   invoiceId: string | null;
   invoiceNumber: string | null;
+  /** Read from the order content: pro account / company / ICE → B2B */
+  segment: "B2B" | "B2C";
+  /** Where it was placed */
+  channel: "Site" | "Espace pro";
+  itemsCount: number;
+  test: boolean;
 };
 
 const SHOP_PAID = ["PAID", "SHIPPED", "DELIVERED"];
@@ -691,6 +735,8 @@ export async function getFinance() {
     orm.Order.orderBy((o: any) => o.createdAt.desc()).all(),
     orm.User.all(),
   ]);
+  const lineCount = countBy(await safe(orm.OrderLine.all(), [] as any[]), (l: any) => l.orderId);
+  const adminEmails = new Set<string>(users.filter((u: any) => u.role === "ADMIN" && u.email).map((u: any) => String(u.email).toLowerCase()));
   let invoicesReady = true;
   let invoices: Invoice[] = [];
   let expenses: Expense[] = [];
@@ -719,7 +765,7 @@ export async function getFinance() {
   for (const i of invoices) if (i.status !== "CANCELLED") invByOrder.set(`${i.source}:${i.orderId}`, i);
   const uById = new Map<string, any>(users.map((u: any) => [u.id, u]));
 
-  const sales: Sale[] = [
+  const all: Sale[] = [
     ...shopRows.map((o: any) => {
       const inv = invByOrder.get(`SHOP:${o.id}`);
       return {
@@ -737,6 +783,10 @@ export async function getFinance() {
         createdAt: iso(o.createdAt),
         invoiceId: inv?.id ?? null,
         invoiceNumber: inv?.number ?? null,
+        segment: segmentOfShop(o),
+        channel: "Site" as const,
+        itemsCount: Number(o.itemsCount) || 0,
+        test: isTestShop(o, adminEmails),
       };
     }),
     ...b2bRows.map((o: any) => {
@@ -757,11 +807,16 @@ export async function getFinance() {
         createdAt: iso(o.createdAt),
         invoiceId: inv?.id ?? null,
         invoiceNumber: inv?.number ?? null,
+        segment: segmentOfUser(u),
+        channel: "Espace pro" as const,
+        itemsCount: lineCount.get(o.id) || 0,
+        test: isTestB2B(u, lineCount.get(o.id) || 0),
       };
     }),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  return { sales, invoices, expenses, ready: invoicesReady };
+  // Only real orders feed revenue, payments and invoices; demo rows are reported apart
+  return { sales: all.filter((x) => !x.test), testSales: all.filter((x) => x.test), invoices, expenses, ready: invoicesReady };
 }
 
 async function nextInvoiceNumber(prefix: string) {
@@ -924,15 +979,18 @@ export async function getCommerceSnapshot() {
   const pendingB2B = finance.sales.filter((s) => s.source === "B2B" && ["PENDING", "PAID", "PROCESSING"].includes(s.status)).length;
   const users = await orm.User.all();
   return {
-    revenue: live.reduce((s, x) => s + (x.currency === "EUR" ? x.total : 0), 0),
-    revenueOther: live.filter((x) => x.currency !== "EUR").map((x) => ({ amount: x.total, currency: x.currency })),
+    // Totals kept per currency: the client converts them to the display currency
+    revenueByCurrency: live.reduce<Record<string, number>>((m, x) => ((m[x.currency] = (m[x.currency] || 0) + x.total), m), {}),
     ordersCount: live.length,
+    b2bCount: live.filter((x) => x.segment === "B2B").length,
+    b2cCount: live.filter((x) => x.segment === "B2C").length,
+    testCount: finance.testSales.length,
     pendingShop,
     pendingB2B,
     meters: products.filter((p) => p.unit === "m").reduce((s, p) => s + p.stock, 0),
     units: products.filter((p) => p.unit === "u").reduce((s, p) => s + p.stock, 0),
     activeProducts: products.filter((p) => p.isActive).length,
-    proPartners: users.filter((u: any) => ["ARCHITECT", "DECORATOR", "HOTEL"].includes(u.role)).length,
+    proPartners: users.filter((u: any) => PRO_ROLES.includes(u.role)).length,
     lowStock: low.slice(0, 8).map(({ p, v }) => ({
       productId: p.id,
       variantId: v.id,
@@ -943,7 +1001,7 @@ export async function getCommerceSnapshot() {
       unit: p.unit,
     })),
     lowStockCount: low.length,
-    recent: finance.sales.slice(0, 6),
+    recent: finance.sales.slice(0, 20),
   };
 }
 

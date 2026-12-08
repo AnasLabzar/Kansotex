@@ -181,6 +181,7 @@ export type AdminFlags = {
 
 export type Section =
   | "overview"
+  | "stats"
   | "live"
   | "visitors"
   | "google"

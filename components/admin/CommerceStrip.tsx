@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useApi } from "./useApi";
 import { fmt, Skeleton, timeAgo } from "./ui";
 import { Badge, useMoney } from "./kit";
@@ -7,8 +8,11 @@ import { B2B_META } from "./WorkshopPanel";
 import { ORDER_STATUS_META } from "./ui";
 
 type Snapshot = {
-  revenue: number;
+  revenueByCurrency: Record<string, number>;
   ordersCount: number;
+  b2bCount: number;
+  b2cCount: number;
+  testCount: number;
   pendingShop: number;
   pendingB2B: number;
   meters: number;
@@ -17,7 +21,20 @@ type Snapshot = {
   proPartners: number;
   lowStock: { productId: string; variantId: string; name: string; variant: string; sku: string; stock: number; unit: string }[];
   lowStockCount: number;
-  recent: { id: string; source: "SHOP" | "B2B"; reference: string; customer: string; company: string | null; status: string; total: number; currency: string; createdAt: string }[];
+  recent: {
+    id: string;
+    source: "SHOP" | "B2B";
+    segment: "B2B" | "B2C";
+    channel: string;
+    itemsCount: number;
+    reference: string;
+    customer: string;
+    company: string | null;
+    status: string;
+    total: number;
+    currency: string;
+    createdAt: string;
+  }[];
 };
 
 type Go = (s: "orders" | "workshop" | "stock" | "finance-revenue" | "customers") => void;
@@ -25,10 +42,14 @@ type Go = (s: "orders" | "workshop" | "stock" | "finance-revenue" | "customers")
 /** Commerce block of the dashboard: attention banner, sales KPIs and latest orders of both channels. */
 export function CommerceStrip({ onGo }: { onGo: Go }) {
   const { data } = useApi<Snapshot>("/api/admin/commerce", { refreshMs: 120_000 });
-  const { fmt: money } = useMoney();
+  const { fmt: money, convert } = useMoney();
+  const [seg, setSeg] = useState<"ALL" | "B2B" | "B2C">("ALL");
 
   if (!data) return <Skeleton className="h-[148px]" />;
   const pending = data.pendingShop + data.pendingB2B;
+  // Each currency converted to EUR then formatted in the display currency
+  const revenueEur = Object.entries(data.revenueByCurrency || {}).reduce((t, [cur, n]) => t + convert(n, cur) / (convert(1, "EUR") || 1), 0);
+  const recent = data.recent.filter((o) => seg === "ALL" || o.segment === seg).slice(0, 6);
 
   return (
     <div className="space-y-3">
@@ -78,7 +99,7 @@ export function CommerceStrip({ onGo }: { onGo: Go }) {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: "Ventes cumulées", value: money(data.revenue, "EUR", { compact: true }), hint: `${data.ordersCount} commandes · site + B2B`, go: "finance-revenue" as const },
+          { label: "Ventes cumulées", value: money(revenueEur, "EUR", { compact: true }), hint: data.ordersCount ? `${data.ordersCount} commande(s) · ${data.b2bCount} B2B · ${data.b2cCount} B2C` : "aucune commande réelle", go: "finance-revenue" as const },
           { label: "Commandes à traiter", value: fmt(pending), hint: `${data.pendingShop} site · ${data.pendingB2B} atelier`, go: "orders" as const },
           { label: "Métrage en stock", value: `${fmt(data.meters)} m`, hint: `${fmt(data.units)} pièces de linge · ${data.activeProducts} réf.`, go: "stock" as const },
           { label: "Partenaires pro", value: fmt(data.proPartners), hint: "architectes & hôtellerie", go: "customers" as const },
@@ -99,24 +120,41 @@ export function CommerceStrip({ onGo }: { onGo: Go }) {
         ))}
       </div>
 
-      {data.recent.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-[#e5dfd5] bg-white">
-          <div className="flex items-center justify-between border-b border-[#efe9df] px-5 py-3">
-            <h3 className="text-[13px] font-semibold">Dernières commandes · tous canaux</h3>
-            <button type="button" onClick={() => onGo("finance-revenue")} className="text-[11px] font-semibold text-[#9a7633] hover:underline cursor-pointer">
-              Revenus →
-            </button>
+      <div className="overflow-hidden rounded-2xl border border-[#e5dfd5] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#efe9df] px-5 py-3">
+          <h3 className="text-[13px] font-semibold">Dernières commandes</h3>
+          <div className="flex items-center gap-1 rounded-full bg-[#f3eee5] p-0.5">
+            {(["ALL", "B2B", "B2C"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setSeg(k)}
+                className={`rounded-full px-3 py-1 text-[11px] font-semibold transition cursor-pointer ${seg === k ? "bg-[#161513] text-[#faf8f5]" : "text-[#161513]/55 hover:text-[#161513]"}`}
+              >
+                {k === "ALL" ? "Toutes" : k}
+                <span className="ml-1 opacity-60">{k === "ALL" ? data.ordersCount : k === "B2B" ? data.b2bCount : data.b2cCount}</span>
+              </button>
+            ))}
           </div>
+        </div>
+        {recent.length === 0 ? (
+          <div className="px-5 py-8 text-center">
+            <p className="text-[13px] font-medium">{seg === "ALL" ? "Aucune commande réelle pour le moment" : `Aucune commande ${seg}`}</p>
+            <p className="mt-1 text-[11px] text-[#161513]/45">Les commandes du site et de l&apos;espace pro apparaîtront ici dès leur création.</p>
+          </div>
+        ) : (
           <ul className="divide-y divide-[#f1ece3]">
-            {data.recent.map((o) => {
+            {recent.map((o) => {
               const meta = o.source === "B2B" ? B2B_META[o.status] : ORDER_STATUS_META[o.status];
               return (
                 <li key={`${o.source}-${o.id}`}>
                   <button type="button" onClick={() => onGo(o.source === "B2B" ? "workshop" : "orders")} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-[#faf8f5] cursor-pointer">
-                    <Badge tone={o.source === "B2B" ? "ink" : "neutral"}>{o.source === "B2B" ? "B2B" : "Site"}</Badge>
+                    <Badge tone={o.segment === "B2B" ? "ink" : "neutral"}>{o.segment}</Badge>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium">{o.company || o.customer}</span>
-                      <span className="block font-mono text-[10px] text-[#161513]/40">{o.reference}</span>
+                      <span className="block font-mono text-[10px] text-[#161513]/40">
+                        {o.reference} · {o.channel} · {o.itemsCount} art.
+                      </span>
                     </span>
                     <span className="hidden items-center gap-1.5 text-[11px] text-[#161513]/60 sm:flex">
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta?.dot || "#c5a059" }} />
@@ -129,8 +167,13 @@ export function CommerceStrip({ onGo }: { onGo: Go }) {
               );
             })}
           </ul>
-        </div>
-      )}
+        )}
+        {data.testCount > 0 && (
+          <p className="border-t border-[#efe9df] bg-[#faf8f5] px-5 py-2 text-[11px] text-[#161513]/50">
+            {data.testCount} commande(s) de démo masquée(s) : sans article, sans client ou passées par l&apos;équipe. Exclues du chiffre d&apos;affaires.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
