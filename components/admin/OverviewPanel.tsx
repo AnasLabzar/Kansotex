@@ -39,7 +39,9 @@ export function OverviewPanel({
   onOpenLead,
   onOpenOrder,
   onGo,
+  commerce,
 }: {
+  commerce?: React.ReactNode;
   onOpenLead: (l: Lead) => void;
   onOpenOrder: (o: Order) => void;
   onGo: (s: "leads" | "orders" | "visitors" | "live") => void;
@@ -53,6 +55,13 @@ export function OverviewPanel({
       <PageTitle title="Tableau de bord" eyebrow={`Vue d'ensemble · ${days} derniers jours`}>
         <Segmented options={RANGES} value={days} onChange={setDays} />
       </PageTitle>
+
+      {commerce}
+
+      <div className="flex items-center gap-3 pt-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">Audience & demandes</span>
+        <span className="h-px flex-1 bg-[#e5dfd5]" />
+      </div>
 
       {error && !data && (
         <Empty title="Données indisponibles">

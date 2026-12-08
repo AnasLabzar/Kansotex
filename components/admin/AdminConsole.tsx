@@ -13,6 +13,15 @@ import { AccountPanel } from "./AccountPanel";
 import { OrderDrawer, OrdersPanel } from "./OrdersPanel";
 import { money, timeAgo, TYPE_META } from "./ui";
 import { UsersPanel } from "./UsersPanel";
+import { CatalogPanel, CollectionsPanel } from "./CatalogPanel";
+import { StockPanel } from "./StockPanel";
+import { WorkshopPanel } from "./WorkshopPanel";
+import { CustomersPanel, PromosPanel } from "./SalesPanels";
+import { FinancePanel, type FinanceTab } from "./FinancePanel";
+import { AgencyPanel, ContentPanel, SeoPanel, SettingsPanel } from "./SitePanels";
+import { CommerceStrip } from "./CommerceStrip";
+import { CommandPalette } from "./CommandPalette";
+import { CurrencySwitch, MoneyProvider, ToastProvider } from "./kit";
 import type { AdminFlags, Lead, Live, Order, Section } from "./types";
 
 // =============================================================================
@@ -39,12 +48,27 @@ const I = {
   overview: <path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" />,
   leads: <path d="M4 6h16M4 12h10M4 18h7m9-3-3 3-1.5-1.5" />,
   orders: <path d="M6 7h12l-1 13H7L6 7Zm3 0V5a3 3 0 0 1 6 0v2m-6 5h6" />,
-  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
   visitors: <path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1m18 0v-1a4 4 0 0 0-3-3.87M13 4.13a4 4 0 0 1 0 7.75M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />,
   live: <path d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v.01M3 18h18" />,
   google: <path d="M3 3v18h18M7 15l4-4 3 3 6-6" />,
   users: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0M18.5 3.5l1.2 1.2 2.3-2.4" />,
   account: <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.3 7.3 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.3 7.3 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z" />,
+  customers: <path d="M3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-4h4m-2-2v4" />,
+  promos: <path d="M3 12V4h8l10 10-8 8L3 12Zm5-4h.01" />,
+  catalog: <path d="M21 8 12 3 3 8m18 0-9 5m9-5v8l-9 5m0-8L3 8m9 5v8M3 8v8l9 5" />,
+  stock: <path d="M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3Zm0 0v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />,
+  workshop: <path d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14-17L8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" />,
+  collections: <path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z" />,
+  revenue: <path d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5" />,
+  invoices: <path d="M7 3h7l5 5v13H7V3Zm7 0v5h5M10 13h6m-6 4h6" />,
+  payments: <path d="M3 7h18v12H3V7Zm0 4h18M7 15h3" />,
+  expenses: <path d="M4 7h16v12H4V7Zm0 0 2-3h12l2 3m-5 6h2" />,
+  content: <path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4" />,
+  seo: <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm10 3-5-5M8 11h6m-3-3v6" />,
+  agency: <path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />,
+  settings: <path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0M14 4v4M8 10v4m8 2v4" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h10" />,
+  search: <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm10 3-4.35-4.35" />,
   shop: <path d="M5 8h14l-1 12H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2" />,
   bell: <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />,
   logout: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9" />,
@@ -98,24 +122,82 @@ function playChime(ctxRef: React.MutableRefObject<AudioContext | null>, kind: "l
   }
 }
 
-const NAV: { id: Section; label: string; icon: React.ReactNode }[] = [
-  { id: "overview", label: "Tableau de bord", icon: I.overview },
-  { id: "leads", label: "Demandes", icon: I.leads },
-  { id: "orders", label: "Commandes", icon: I.orders },
-  { id: "visitors", label: "Visiteurs", icon: I.visitors },
-  { id: "live", label: "En direct", icon: I.live },
-  { id: "users", label: "Utilisateurs", icon: I.users },
-  { id: "google", label: "Google", icon: I.google },
-  { id: "account", label: "Compte", icon: I.account },
+type NavItem = { id: Section; label: string; icon: React.ReactNode; keywords?: string };
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Pilotage",
+    items: [
+      { id: "overview", label: "Tableau de bord", icon: I.overview, keywords: "accueil kpi" },
+      { id: "live", label: "En direct", icon: I.live, keywords: "temps reel en ligne" },
+      { id: "visitors", label: "Visiteurs", icon: I.visitors, keywords: "audience parcours" },
+      { id: "google", label: "Google", icon: I.google, keywords: "analytics search console ga4" },
+    ],
+  },
+  {
+    label: "Ventes",
+    items: [
+      { id: "leads", label: "Demandes", icon: I.leads, keywords: "devis contact lit prospects" },
+      { id: "orders", label: "Commandes", icon: I.orders, keywords: "boutique panier site" },
+      { id: "customers", label: "Clients & B2B", icon: I.customers, keywords: "crm hotels architectes" },
+      { id: "promos", label: "Promotions", icon: I.promos, keywords: "codes reduction remise" },
+    ],
+  },
+  {
+    label: "Atelier & stock",
+    items: [
+      { id: "catalog", label: "Produits & tissus", icon: I.catalog, keywords: "catalogue sku prix" },
+      { id: "stock", label: "Stocks & rouleaux", icon: I.stock, keywords: "inventaire bains lots mouvements metrage" },
+      { id: "workshop", label: "Chantiers & confection", icon: I.workshop, keywords: "atelier b2b production" },
+      { id: "collections", label: "Collections", icon: I.collections, keywords: "categories univers" },
+    ],
+  },
+  {
+    label: "Finances",
+    items: [
+      { id: "finance-revenue", label: "Revenus", icon: I.revenue, keywords: "chiffre affaires ca marge" },
+      { id: "finance-invoices", label: "Factures", icon: I.invoices, keywords: "facturation tva dgi" },
+      { id: "finance-payments", label: "Paiements", icon: I.payments, keywords: "encaissements impayes" },
+      { id: "finance-expenses", label: "Charges", icon: I.expenses, keywords: "depenses achats fournisseurs" },
+    ],
+  },
+  {
+    label: "Site",
+    items: [
+      { id: "content", label: "Contenu & blog", icon: I.content, keywords: "articles journal" },
+      { id: "seo", label: "SEO", icon: I.seo, keywords: "mots cles referencement" },
+      { id: "agency", label: "Agence IA", icon: I.agency, keywords: "agents ia marketing" },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      { id: "users", label: "Utilisateurs", icon: I.users, keywords: "roles acces remises" },
+      { id: "settings", label: "Paramètres", icon: I.settings, keywords: "ice tva facture seuils configuration" },
+      { id: "account", label: "Compte", icon: I.account, keywords: "mot de passe securite smtp" },
+    ],
+  },
 ];
+const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+const groupOf = (id: Section) => NAV_GROUPS.find((g) => g.items.some((i) => i.id === id))?.label || "";
 
 export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: string }) {
+  return (
+    <MoneyProvider>
+      <ToastProvider>
+        <Console flags={flags} locale={locale} />
+      </ToastProvider>
+    </MoneyProvider>
+  );
+}
+
+function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
   const [section, setSection] = useState<Section>("overview");
   const [live, setLive] = useState<Live | null>(null);
   const [openLead, setOpenLead] = useState<Lead | null>(null);
   const [openOrder, setOpenOrder] = useState<Order | null>(null);
   const [lastUpdatedOrder, setLastUpdatedOrder] = useState<Order | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [openVisitor, setOpenVisitor] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Lead | null>(null);
   const [notifs, setNotifs] = useState<Notif[]>([]);
@@ -141,10 +223,41 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
 
   const go = useCallback((s: Section) => {
     setSection(s);
-    setMoreOpen(false);
+    setMenuOpen(false);
     if (window.location.hash !== `#${s}`) history.pushState(null, "", `#${s}`);
     window.scrollTo({ top: 0 });
   }, []);
+
+  // --- ⌘K / Ctrl+K ------------------------------------------------------------
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const openResult = async (r: { kind: string; id: string; title: string; subtitle: string; section: string }) => {
+    go(r.section as Section);
+    try {
+      if (r.kind === "lead") {
+        const ref = r.subtitle.split(" · ")[0];
+        const j = await fetch(`/api/admin/leads?q=${encodeURIComponent(ref)}`).then((x) => x.json());
+        const l = (j.leads || []).find((x: Lead) => x.id === r.id);
+        if (l) setOpenLead(l);
+      } else if (r.kind === "order") {
+        const ref = r.subtitle.split(" · ")[0];
+        const j = await fetch(`/api/admin/orders?q=${encodeURIComponent(ref)}`).then((x) => x.json());
+        const o = (j.orders || []).find((x: Order) => x.id === r.id);
+        if (o) setOpenOrder(o);
+      }
+    } catch {
+      // the section is open anyway
+    }
+  };
 
   // --- preferences ----------------------------------------------------------
   useEffect(() => {
@@ -254,8 +367,17 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
   // Tab title badge
   const unread = notifs.filter((n) => !n.read).length;
   useEffect(() => {
-    document.title = `${unread ? `(${unread}) ` : ""}Kansotex — Administration`;
-  }, [unread]);
+    const label = NAV.find((n) => n.id === section)?.label || "Administration";
+    document.title = `${unread ? `(${unread}) ` : ""}${label} — Kansotex`;
+  }, [unread, section]);
+
+  // Lock page scroll behind the mobile menu
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
 
   const openFromNotif = (n: Notif) => {
     setNotifs((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
@@ -274,88 +396,165 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
   const newLeadCount = live?.newLeadCount ?? 0;
   const newOrderCount = live?.newOrderCount ?? 0;
   const badge = (id: Section) => (id === "leads" ? newLeadCount : id === "orders" ? newOrderCount : id === "live" ? onlineCount : 0);
+  const current = NAV.find((n) => n.id === section);
+  const financeTab = section.startsWith("finance-") ? (section.slice(8) as FinanceTab) : "revenue";
 
-  return (
-    <div className="min-h-screen bg-[#f8f6f0] font-sans text-[#161513] antialiased">
-      {/* ---------------- Sidebar (desktop) ---------------- */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col bg-[#161513] text-[#faf8f5] lg:flex">
-        <div className="px-6 pt-6 pb-5">
-          <Image src="/KANSOTEX-marque-1-white.png" alt="Kansotex" width={500} height={120} className="h-auto w-[132px]" priority />
-          <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">Command Center</p>
+  const sidebar = (
+    <>
+      <div className="px-6 pb-6 pt-7">
+        <Image src="/KANSOTEX-marque-1-white.png" alt="Kansotex" width={500} height={120} className="h-auto w-[128px]" priority />
+        <div className="mt-3 flex items-center gap-2">
+          <span className="h-px w-5 bg-[#c5a059]/70" />
+          <p className="text-[9px] font-semibold uppercase tracking-[0.32em] text-[#c5a059]">Command Center</p>
         </div>
-        <nav className="flex-1 space-y-0.5 px-3" aria-label="Administration">
-          {NAV.map((n) => {
-            const active = section === n.id;
-            const b = badge(n.id);
-            return (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => go(n.id)}
-                aria-current={active ? "page" : undefined}
-                className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition cursor-pointer ${
-                  active ? "bg-[#faf8f5]/10 text-[#faf8f5]" : "text-[#faf8f5]/60 hover:bg-[#faf8f5]/5 hover:text-[#faf8f5]"
-                }`}
-              >
-                {active && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-[#c5a059]" />}
-                <Icon d={n.icon} />
-                <span className="flex-1 text-left">{n.label}</span>
-                {b > 0 && (
-                  <span
-                    className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums ${
-                      n.id === "live" ? "bg-[#5fbf7a]/20 text-[#8fe0a6]" : "bg-[#c5a059] text-[#161513]"
+      </div>
+      <div className="px-3 pb-3">
+        <button
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            setPaletteOpen(true);
+          }}
+          className="flex w-full items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2.5 text-[12px] text-white/45 ring-1 ring-white/[0.07] transition hover:bg-white/[0.07] hover:text-white/70 cursor-pointer"
+        >
+          <Icon d={I.search} className="h-4 w-4" />
+          <span className="flex-1 text-left">Rechercher</span>
+          <kbd className="rounded border border-white/10 px-1.5 text-[10px] text-white/40">Ctrl K</kbd>
+        </button>
+      </div>
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]" aria-label="Administration">
+        {NAV_GROUPS.map((g) => (
+          <div key={g.label}>
+            <p className="px-3 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.28em] text-white/30">{g.label}</p>
+            <div className="space-y-px">
+              {g.items.map((n) => {
+                const active = section === n.id;
+                const b = badge(n.id);
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => go(n.id)}
+                    aria-current={active ? "page" : undefined}
+                    className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition cursor-pointer ${
+                      active ? "bg-gradient-to-r from-[#c5a059]/[0.16] to-transparent text-[#faf8f5]" : "text-[#faf8f5]/55 hover:bg-white/[0.04] hover:text-[#faf8f5]"
                     }`}
                   >
-                    {b}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          <div className="my-3 border-t border-[#faf8f5]/10" />
-          <a
-            href={`/${locale}/admin/boutique`}
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] text-[#faf8f5]/60 transition hover:bg-[#faf8f5]/5 hover:text-[#faf8f5]"
-          >
-            <Icon d={I.shop} />
-            <span className="flex-1">Boutique & catalogue</span>
-            <span className="text-[10px] text-[#faf8f5]/35">↗</span>
-          </a>
+                    {active && <span className="absolute left-0 top-2 bottom-2 w-[2px] rounded-r bg-[#c5a059]" />}
+                    <span className={active ? "text-[#c5a059]" : "text-current"}>
+                      <Icon d={n.icon} className="h-[17px] w-[17px]" />
+                    </span>
+                    <span className="flex-1 text-left">{n.label}</span>
+                    {b > 0 && (
+                      <span
+                        className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums ${
+                          n.id === "live" ? "bg-[#5fbf7a]/15 text-[#8fe0a6]" : "bg-[#c5a059] text-[#161513]"
+                        }`}
+                      >
+                        {b}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        <div className="border-t border-white/[0.07] pt-3">
           <a
             href={`/${locale}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] text-[#faf8f5]/60 transition hover:bg-[#faf8f5]/5 hover:text-[#faf8f5]"
+            className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] text-[#faf8f5]/55 transition hover:bg-white/[0.04] hover:text-[#faf8f5]"
           >
-            <Icon d={I.site} />
+            <Icon d={I.site} className="h-[17px] w-[17px]" />
             <span className="flex-1">Voir le site</span>
+            <span className="text-[10px] text-white/30">↗</span>
           </a>
-        </nav>
-        <div className="border-t border-[#faf8f5]/10 p-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#c5a059] text-sm font-bold text-[#161513]">
-              {flags.adminName.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-xs font-semibold">{flags.adminName}</span>
-              <span className="block truncate text-[10px] text-[#faf8f5]/45">{flags.adminEmail}</span>
-            </span>
-            <button type="button" onClick={logout} aria-label="Se déconnecter" className="rounded-lg p-2 text-[#faf8f5]/50 hover:bg-[#faf8f5]/10 hover:text-[#faf8f5] cursor-pointer">
-              <Icon d={I.logout} className="h-4 w-4" />
-            </button>
-          </div>
         </div>
-      </aside>
+      </nav>
+      <div className="border-t border-white/[0.07] p-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#d9b877] to-[#a8813f] text-sm font-bold text-[#161513]">
+            {flags.adminName.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xs font-semibold">{flags.adminName}</span>
+            <span className="block truncate text-[10px] text-[#faf8f5]/40">{flags.adminEmail}</span>
+          </span>
+          <button type="button" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter" className="rounded-lg p-2 text-[#faf8f5]/45 hover:bg-white/10 hover:text-[#faf8f5] cursor-pointer">
+            <Icon d={I.logout} className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#f8f6f0] font-sans text-[#161513] antialiased selection:bg-[#c5a059]/30">
+      {/* ---------------- Sidebar (desktop) ---------------- */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col bg-[#161513] text-[#faf8f5] lg:flex">{sidebar}</aside>
+
+      {/* ---------------- Sidebar (mobile drawer) ---------------- */}
+      <AnimatePresence>
+        {menuOpen && (
+          <>
+            <motion.div className="fixed inset-0 z-[60] bg-[#161513]/50 backdrop-blur-[2px] lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenuOpen(false)} />
+            <motion.aside
+              className="fixed inset-y-0 left-0 z-[61] flex w-[284px] max-w-[86vw] flex-col bg-[#161513] text-[#faf8f5] shadow-2xl lg:hidden"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 40 }}
+            >
+              {sidebar}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* ---------------- Top bar ---------------- */}
-      <header className="sticky top-0 z-30 border-b border-[#e5dfd5] bg-[#f8f6f0]/90 backdrop-blur-md lg:ml-[248px]">
-        <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:px-8">
-          <Image src="/KANSOTEX-marque-Black.png" alt="Kansotex" width={500} height={120} className="h-auto w-[104px] lg:hidden" />
+      <header className="sticky top-0 z-30 border-b border-[#e5dfd5]/80 bg-[#f8f6f0]/85 backdrop-blur-xl lg:ml-[256px]">
+        <div className="flex h-16 items-center gap-2.5 px-4 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Ouvrir le menu"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e5dfd5] bg-white lg:hidden cursor-pointer"
+          >
+            <Icon d={I.menu} className="h-4 w-4" />
+          </button>
+          <div className="hidden min-w-0 items-center gap-2 text-[12px] lg:flex">
+            <span className="text-[#161513]/40">{groupOf(section)}</span>
+            <span className="text-[#161513]/25">/</span>
+            <span className="truncate font-semibold">{current?.label}</span>
+          </div>
+          <Image src="/KANSOTEX-marque-Black.png" alt="Kansotex" width={500} height={120} className="h-auto w-[96px] lg:hidden" />
           <div className="flex-1" />
           <button
             type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="hidden h-9 w-[260px] items-center gap-2 rounded-full border border-[#e5dfd5] bg-white px-3.5 text-[12px] text-[#161513]/40 transition hover:border-[#161513]/25 md:flex cursor-pointer"
+          >
+            <Icon d={I.search} className="h-4 w-4" />
+            <span className="flex-1 text-left">Rechercher partout…</span>
+            <kbd className="rounded border border-[#e5dfd5] px-1.5 text-[10px]">Ctrl K</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Rechercher"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e5dfd5] bg-white md:hidden cursor-pointer"
+          >
+            <Icon d={I.search} className="h-4 w-4" />
+          </button>
+          <div className="hidden sm:block">
+            <CurrencySwitch />
+          </div>
+          <button
+            type="button"
             onClick={() => go("live")}
-            className="hidden items-center gap-2 rounded-full border border-[#e5dfd5] bg-white px-3 py-1.5 text-xs font-medium sm:flex cursor-pointer"
+            className="hidden items-center gap-2 rounded-full border border-[#e5dfd5] bg-white px-3 py-1.5 text-xs font-medium xl:flex cursor-pointer"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5fbf7a] opacity-70" />
@@ -368,7 +567,7 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
             onClick={toggleSound}
             aria-label={sound ? "Couper le son des notifications" : "Activer le son des notifications"}
             title={sound ? "Son activé" : "Son coupé"}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e5dfd5] bg-white text-[#161513]/70 hover:text-[#161513] cursor-pointer"
+            className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#e5dfd5] bg-white text-[#161513]/70 hover:text-[#161513] sm:flex cursor-pointer"
           >
             <Icon d={sound ? I.sound : I.mute} className="h-4 w-4" />
           </button>
@@ -430,22 +629,39 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
       </header>
 
       {/* ---------------- Content ---------------- */}
-      <main className="px-4 pb-28 pt-5 sm:px-6 lg:ml-[248px] lg:px-8 lg:pb-12 lg:pt-7">
-        <div className="mx-auto max-w-[1280px]">
+      <main className="px-4 pb-28 pt-6 sm:px-6 lg:ml-[256px] lg:px-10 lg:pb-14 lg:pt-8">
+        <div className="mx-auto max-w-[1320px]">
           {!flags.trackingReady && (
             <div className="mb-5 rounded-2xl border border-[#c5a059]/50 bg-[#f6eedc] px-5 py-4 text-sm text-[#5d4515]">
               <b>Dernière étape :</b> créez les tables de suivi en lançant <code className="rounded bg-white/70 px-1.5">npx prisma db update</code> sur
               votre ordinateur (avec la base de production dans <code className="rounded bg-white/70 px-1.5">.env</code>).
             </div>
           )}
-          {section === "overview" && <OverviewPanel onOpenLead={setOpenLead} onOpenOrder={setOpenOrder} onGo={go} />}
-          {section === "orders" && <OrdersPanel onOpenOrder={setOpenOrder} refreshKey={leadsRefresh} lastUpdated={lastUpdatedOrder} />}
-          {section === "leads" && <LeadsPanel onOpenLead={setOpenLead} refreshKey={leadsRefresh} lastUpdated={lastUpdated} />}
-          {section === "visitors" && <VisitorsPanel onOpenVisitor={setOpenVisitor} />}
-          {section === "live" && <LivePanel live={live} onOpenVisitor={setOpenVisitor} onOpenLead={setOpenLead} />}
-          {section === "users" && <UsersPanel />}
-          {section === "google" && <GooglePanel />}
-          {section === "account" && <AccountPanel flags={flags} />}
+          <motion.div key={section.startsWith("finance-") ? "finance" : section} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
+            {section === "overview" && <OverviewPanel onOpenLead={setOpenLead} onOpenOrder={setOpenOrder} onGo={go} commerce={<CommerceStrip onGo={go} />} />}
+            {section === "orders" && <OrdersPanel onOpenOrder={setOpenOrder} refreshKey={leadsRefresh} lastUpdated={lastUpdatedOrder} />}
+            {section === "leads" && <LeadsPanel onOpenLead={setOpenLead} refreshKey={leadsRefresh} lastUpdated={lastUpdated} />}
+            {section === "visitors" && <VisitorsPanel onOpenVisitor={setOpenVisitor} />}
+            {section === "live" && <LivePanel live={live} onOpenVisitor={setOpenVisitor} onOpenLead={setOpenLead} />}
+            {section === "customers" && <CustomersPanel onGo={go} />}
+            {section === "promos" && <PromosPanel />}
+            {section === "catalog" && <CatalogPanel />}
+            {section === "stock" && <StockPanel />}
+            {section === "workshop" && <WorkshopPanel onGo={go} />}
+            {section === "collections" && <CollectionsPanel />}
+            {section.startsWith("finance-") && <FinancePanel tab={financeTab} onTab={(t) => go(`finance-${t}` as Section)} />}
+            {section === "content" && <ContentPanel locale={locale} />}
+            {section === "seo" && <SeoPanel onGo={go} />}
+            {section === "agency" && <AgencyPanel locale={locale} />}
+            {section === "users" && <UsersPanel />}
+            {section === "google" && <GooglePanel />}
+            {section === "settings" && <SettingsPanel flags={flags} onGo={go} />}
+            {section === "account" && <AccountPanel flags={flags} />}
+          </motion.div>
+          <footer className="mt-14 flex items-center justify-between border-t border-[#e5dfd5] pt-5 text-[10px] uppercase tracking-[0.25em] text-[#161513]/30">
+            <span>Kansotex · Maison textile · Marrakech</span>
+            <span className="hidden sm:inline">Command Center</span>
+          </footer>
         </div>
       </main>
 
@@ -453,10 +669,17 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
       <nav
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5dfd5] bg-white/95 backdrop-blur-md lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-        aria-label="Administration"
+        aria-label="Raccourcis"
       >
-        <div className="grid grid-cols-6">
-          {NAV.filter((n) => ["overview", "leads", "orders", "visitors", "live"].includes(n.id)).map((n) => {
+        <div className="grid grid-cols-5">
+          {(
+            [
+              { id: "overview", label: "Accueil", icon: I.overview },
+              { id: "leads", label: "Demandes", icon: I.leads },
+              { id: "orders", label: "Commandes", icon: I.orders },
+              { id: "stock", label: "Stocks", icon: I.stock },
+            ] as { id: Section; label: string; icon: React.ReactNode }[]
+          ).map((n) => {
             const active = section === n.id;
             const b = badge(n.id);
             return (
@@ -471,64 +694,30 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
                 <span className="relative">
                   <Icon d={n.icon} className="h-5 w-5" />
                   {b > 0 && (
-                    <span
-                      className={`absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-center text-[9px] font-bold leading-4 tabular-nums ${
-                        n.id === "live" ? "bg-[#5fbf7a] text-white" : "bg-[#c5a059] text-[#161513]"
-                      }`}
-                    >
-                      {b}
-                    </span>
+                    <span className="absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full bg-[#c5a059] px-1 text-center text-[9px] font-bold leading-4 text-[#161513] tabular-nums">{b}</span>
                   )}
                 </span>
-                <span className="max-w-full truncate px-0.5">{n.id === "overview" ? "Accueil" : n.id === "live" ? "Direct" : n.label}</span>
+                <span className="max-w-full truncate px-0.5">{n.label}</span>
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium cursor-pointer ${
-              ["google", "account"].includes(section) ? "text-[#161513]" : "text-[#161513]/45"
-            }`}
-          >
-            <Icon d={I.more} className="h-5 w-5" />
-            Plus
+          <button type="button" onClick={() => setMenuOpen(true)} className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-[#161513]/45 cursor-pointer">
+            <Icon d={I.menu} className="h-5 w-5" />
+            Menu
           </button>
         </div>
       </nav>
 
-      <AnimatePresence>
-        {moreOpen && (
-          <>
-            <motion.div className="fixed inset-0 z-[60] bg-[#161513]/30 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMoreOpen(false)} />
-            <motion.div
-              className="fixed inset-x-0 bottom-0 z-[61] rounded-t-3xl bg-white p-4 pb-8 shadow-2xl lg:hidden"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", stiffness: 380, damping: 36 }}
-            >
-              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#e5dfd5]" />
-              {[
-                { label: "Utilisateurs & accès", icon: I.users, onClick: () => go("users") },
-                { label: "Google Analytics & Search Console", icon: I.google, onClick: () => go("google") },
-                { label: "Compte & mot de passe", icon: I.account, onClick: () => go("account") },
-                { label: "Boutique & catalogue", icon: I.shop, onClick: () => (window.location.href = `/${locale}/admin/boutique`) },
-                { label: "Voir le site", icon: I.site, onClick: () => window.open(`/${locale}`, "_blank") },
-                { label: "Se déconnecter", icon: I.logout, onClick: logout },
-              ].map((item) => (
-                <button key={item.label} type="button" onClick={item.onClick} className="flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left text-sm hover:bg-[#faf8f5] cursor-pointer">
-                  <Icon d={item.icon} />
-                  {item.label}
-                </button>
-              ))}
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        nav={NAV.map((n) => ({ id: n.id, label: n.label, group: groupOf(n.id), keywords: n.keywords }))}
+        onNavigate={(id) => go(id as Section)}
+        onResult={openResult}
+      />
 
-      {/* ---------------- Toasts ---------------- */}
-      <div className="pointer-events-none fixed right-4 top-16 z-[80] flex w-[min(92vw,360px)] flex-col gap-2" aria-live="polite">
+      {/* ---------------- Live toasts ---------------- */}
+      <div className="pointer-events-none fixed right-4 top-20 z-[80] flex w-[min(92vw,360px)] flex-col gap-2" aria-live="polite">
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.button

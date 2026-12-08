@@ -585,12 +585,12 @@ export function NavbarRightActions({
                       >
                         <div className="flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                          <span>Shopify Admin</span>
+                          <span>Command Center</span>
                         </div>
                         <span className="text-[10px] text-slate-300 font-mono">/admin ➔</span>
                       </Link>
                       <Link
-                        href={`/${locale}/admin`}
+                        href={`/${locale}/admin#stock`}
                         onClick={() => setProfileMenuOpen(false)}
                         className="block px-3 py-2 text-xs rounded-xl hover:bg-[#faf7f2] font-medium text-slate-700 transition-colors"
                       >

@@ -368,3 +368,78 @@ enum ShopOrderStatus {
   DELIVERED = "DELIVERED"
   CANCELLED = "CANCELLED"
 }
+
+// ----------------------------------------------------
+// 7. ATELIER, FINANCES & RÉGLAGES (Command Center)
+// ----------------------------------------------------
+
+// Every change of stock: receipt of a roll, manual adjustment, cut for an order, loss...
+model StockMovement {
+  id           String  @id @default(uuid())
+  productId    String
+  variantId    String
+  type         String  // RECEIPT | ADJUSTMENT | SALE | RETURN | LOSS
+  quantity     Float   // signed: + in, - out (metres or units)
+  balanceAfter Float
+  lotNumber    String?
+  location     String? // rack / emplacement
+  reference    String? // order ref, supplier delivery note...
+  note         String?
+  author       String?
+  createdAt    temporal.createdAtString()
+
+  @@index([variantId, createdAt])
+  @@index([createdAt])
+}
+
+// Invoices issued from orders (sequential numbering, Moroccan TVA)
+model Invoice {
+  id              String  @id @default(uuid())
+  number          String  @unique // FA-2026-0001
+  source          String  // SHOP | B2B
+  orderId         String
+  orderRef        String
+  customerName    String
+  customerCompany String?
+  customerIce     String?
+  customerEmail   String?
+  customerAddress String?
+  lines           String  // JSON text
+  totalHt         Float
+  tva             Float
+  totalTtc        Float
+  tvaRate         Float   @default(0.2)
+  currency        String  @default("EUR")
+  status          String  @default("ISSUED") // ISSUED | PAID | CANCELLED
+  paymentMethod   String?
+  paidAt          String?
+  notes           String?
+  createdAt       temporal.createdAtString()
+  updatedAt       temporal.updatedAtString()
+
+  @@index([createdAt])
+  @@index([orderId])
+}
+
+// Outgoing money: suppliers, workshop, marketing, salaries...
+model Expense {
+  id        String  @id @default(uuid())
+  date      String  // YYYY-MM-DD
+  category  String  // FOURNISSEUR | ATELIER | MARKETING | SALAIRES | LOGISTIQUE | LOYER | AUTRE
+  label     String
+  supplier  String?
+  amount    Float
+  currency  String  @default("MAD")
+  note      String?
+  author    String?
+  createdAt temporal.createdAtString()
+
+  @@index([date])
+}
+
+// Key/value store settings (company identity, TVA, stock thresholds...)
+model Setting {
+  key       String @id
+  value     String
+  updatedAt temporal.updatedAtString()
+}

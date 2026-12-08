@@ -33,7 +33,9 @@ export async function POST(req: Request) {
       const token = createResetToken(user.email, user.passwordHash);
       const resetUrl = `${resetBaseUrl(req)}/${locale}/admin/reset?token=${encodeURIComponent(token)}`;
       const ctx = requestContext(req);
-      const mail = sendEmail({
+      // Await the whole SMTP exchange: on serverless the function is frozen as soon as
+      // the response is sent, so a send still in flight would never leave.
+      const mail = await sendEmail({
         to: user.email,
         subject: "Réinitialisation de votre mot de passe Kansotex",
         react: React.createElement(PasswordResetEmail, {
@@ -45,8 +47,8 @@ export async function POST(req: Request) {
           location: ctx.location,
           device: ctx.device,
         }),
-      }).catch((err) => console.error("[admin/password/forgot] mail failed:", err));
-      await Promise.race([mail, new Promise((r) => setTimeout(r, 6000))]);
+      });
+      if (!mail.success) console.error("[admin/password/forgot] mail failed:", mail.error);
     }
 
     return NextResponse.json({ success: true, message: GENERIC_MSG });

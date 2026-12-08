@@ -179,7 +179,29 @@ export type AdminFlags = {
   smtp?: { configured: boolean; host: string; user: string | null };
 };
 
-export type Section = "overview" | "leads" | "orders" | "visitors" | "live" | "users" | "google" | "account";
+export type Section =
+  | "overview"
+  | "live"
+  | "visitors"
+  | "google"
+  | "leads"
+  | "orders"
+  | "customers"
+  | "promos"
+  | "catalog"
+  | "stock"
+  | "workshop"
+  | "collections"
+  | "finance-revenue"
+  | "finance-invoices"
+  | "finance-payments"
+  | "finance-expenses"
+  | "content"
+  | "seo"
+  | "agency"
+  | "users"
+  | "account"
+  | "settings";
 
 export type AdminUser = {
   id: string;

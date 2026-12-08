@@ -21,14 +21,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AgencyPage() {
-  // Session authentication check (optional bypass for preview or enforced)
+  // Admins only (same rule as the Command Center)
   const session = await getSession().catch(() => null);
-
-  // If not admin, you can prompt login or allow preview mode
-  // To allow easy inspection while retaining security:
-  const isAuthorized = session?.role === "ADMIN" || process.env.NODE_ENV === "development";
-
-  if (!isAuthorized && session?.role !== "ADMIN") {
+  if (session?.role !== "ADMIN") {
     return <AdminLoginView />;
   }
 

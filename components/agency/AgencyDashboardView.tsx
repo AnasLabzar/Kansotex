@@ -115,11 +115,11 @@ export function AgencyDashboardView({
           {/* Brand & System Status */}
           <div className="flex items-center gap-4">
             <Link
-              href="/admin"
+              href="/fr/admin#agency"
               className="text-[11px] font-mono font-medium text-white/50 hover:text-white transition-colors flex items-center gap-1.5"
             >
               <span>←</span>
-              <span>Back to Ops</span>
+              <span>Command Center</span>
             </Link>
 
             <div className="h-4 w-px bg-white/10" />

@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     });
 
     const ctx = requestContext(req);
-    const mail = sendEmail({
+    const mail = await sendEmail({
       to: user.email,
       subject: "Votre mot de passe Kansotex a été modifié",
       react: React.createElement(PasswordChangedEmail, {
@@ -70,8 +70,8 @@ export async function POST(req: Request) {
         location: ctx.location,
         device: ctx.device,
       }),
-    }).catch((err) => console.error("[admin/password/reset] mail failed:", err));
-    await Promise.race([mail, new Promise((r) => setTimeout(r, 5000))]);
+    });
+    if (!mail.success) console.error("[admin/password/reset] mail failed:", mail.error);
 
     return NextResponse.json({ success: true, message: "Mot de passe mis à jour." });
   } catch (err) {
