@@ -152,7 +152,7 @@ export function UsersPanel() {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <div className="flex min-w-max gap-1.5">
             {filters.map((f) => (
               <button
@@ -341,7 +341,7 @@ function UserDrawer({ user, onClose, onUpdated }: { user: AdminUser | null; onCl
               </button>
             </header>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="kx-scroll flex-1 space-y-4 overflow-y-auto p-5">
               <section className="rounded-2xl border border-[#e5dfd5] bg-white p-4">
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                   <div>

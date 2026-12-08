@@ -218,7 +218,7 @@ export function VisitorDrawer({ visitorId, onClose, onOpenLead }: { visitorId: s
               </button>
             </header>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="kx-scroll flex-1 space-y-4 overflow-y-auto p-5">
               {loading && !data && <Skeleton className="h-64" />}
               {error && <Empty title="Parcours indisponible">{error}</Empty>}
               {v && (

@@ -64,14 +64,14 @@ export function LeadsPanel({
 
   return (
     <div className="space-y-5">
-      <PageTitle title="Demandes" eyebrow="Formulaires du site · lit, devis, contact, newsletter">
+      <PageTitle title="Demandes de devis" eyebrow="Phase devis · sans prix ni checkout — demande-lit, devis, contact">
         <Button onClick={exportCsv} disabled={!data?.leads.length}>
           Exporter CSV
         </Button>
       </PageTitle>
 
       {/* Status tabs */}
-      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <div className="flex min-w-max gap-1.5">
           {["ALL", ...Object.keys(STATUS_META)].map((s) => (
             <button

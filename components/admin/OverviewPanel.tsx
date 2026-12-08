@@ -56,12 +56,14 @@ export function OverviewPanel({
         <Segmented options={RANGES} value={days} onChange={setDays} />
       </PageTitle>
 
-      {commerce}
+      {commerce && (
+        <>
+          <PhaseDivider label="Phase e-commerce" hint="prix affichés · panier · paiement" />
+          {commerce}
+        </>
+      )}
 
-      <div className="flex items-center gap-3 pt-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">Audience & demandes</span>
-        <span className="h-px flex-1 bg-[#e5dfd5]" />
-      </div>
+      <PhaseDivider label="Phase devis" hint="demande-lit & formulaires · sans prix ni checkout" />
 
       {error && !data && (
         <Empty title="Données indisponibles">
@@ -91,7 +93,7 @@ export function OverviewPanel({
             />
             <KpiTile
               accent
-              label="Demandes reçues"
+              label="Demandes de devis"
               value={fmt(data.kpis.leads)}
               delta={<Delta now={data.kpis.leads} prev={data.kpis.prevLeads} />}
               hint={`${fmt(data.kpis.won)} gagnées`}
@@ -268,6 +270,16 @@ export function OverviewPanel({
           {data.truncated && <p className="text-[11px] text-[#161513]/45">Période très chargée : les statistiques portent sur les 60 000 derniers événements.</p>}
         </>
       )}
+    </div>
+  );
+}
+
+function PhaseDivider({ label, hint }: { label: string; hint: string }) {
+  return (
+    <div className="flex items-center gap-3 pt-2">
+      <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a059]">{label}</span>
+      <span className="hidden whitespace-nowrap text-[11px] text-[#161513]/40 sm:inline">{hint}</span>
+      <span className="h-px flex-1 bg-[#e5dfd5]" />
     </div>
   );
 }

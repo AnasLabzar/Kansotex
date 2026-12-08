@@ -63,11 +63,11 @@ const ALL_SIZES = SIZE_GROUPS.flatMap((g) => g.sizes);
 const sizeLabel = (b: BedSize) => `${b.w} × ${b.l} cm`;
 
 const PRODUCTS = [
-  { id: "drap-housse", fr: "Drap housse", en: "Fitted sheet", subFr: "Bonnet ajusté à votre matelas", subEn: "Fitted to your mattress" },
-  { id: "parure", fr: "Parure complète", en: "Full bedding set", subFr: "Housse, drap & taies", subEn: "Cover, sheet & cases" },
-  { id: "housse-couette", fr: "Housse de couette", en: "Duvet cover", subFr: "Coordonnée au drap", subEn: "Matching the sheet" },
-  { id: "taies", fr: "Taies d'oreiller", en: "Pillowcases", subFr: "Par paire", subEn: "By pair" },
-  { id: "protege", fr: "Protège-matelas", en: "Mattress protector", subFr: "Même dimension", subEn: "Same size" },
+  { id: "drap-housse", unitFr: "pièces", unitEn: "pcs", fr: "Drap housse", en: "Fitted sheet", subFr: "Bonnet ajusté à votre matelas", subEn: "Fitted to your mattress" },
+  { id: "parure", unitFr: "parures", unitEn: "sets", fr: "Parure complète", en: "Full bedding set", subFr: "Housse, drap & taies", subEn: "Cover, sheet & cases" },
+  { id: "housse-couette", unitFr: "pièces", unitEn: "pcs", fr: "Housse de couette", en: "Duvet cover", subFr: "Coordonnée au drap", subEn: "Matching the sheet" },
+  { id: "taies", unitFr: "paires", unitEn: "pairs", fr: "Taies d'oreiller", en: "Pillowcases", subFr: "Par paire", subEn: "By pair" },
+  { id: "protege", unitFr: "pièces", unitEn: "pcs", fr: "Protège-matelas", en: "Mattress protector", subFr: "Même dimension", subEn: "Same size" },
 ];
 
 const USAGES = [
@@ -179,6 +179,9 @@ export function DemandeLitClientView() {
   const [products, setProducts] = useState<string[]>(["drap-housse"]);
   const [beds, setBeds] = useState(1);
   const [usage, setUsage] = useState<string>("maison");
+  // Optional: a quantity per item (e.g. 20 fitted sheets, 5 sets, 6 covers)
+  const [perItem, setPerItem] = useState(false);
+  const [qty, setQty] = useState<Record<string, number>>({});
   // Step 3
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -221,7 +224,11 @@ export function DemandeLitClientView() {
 
   // Keep catalogue order whatever the click order
   const sizeLabels = useMemo(() => ALL_SIZES.filter((b) => sizes.includes(b.id)).map(sizeLabel), [sizes]);
-  const productLabels = PRODUCTS.filter((p) => products.includes(p.id)).map((p) => p.fr);
+  const qtyOf = (id: string) => qty[id] || beds;
+  const setItemQty = (id: string, n: number) => setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(999, Math.round(n) || 0)) }));
+  // FR labels sent to the team / database, with the quantity when the client gave one
+  const productLines = PRODUCTS.filter((p) => products.includes(p.id)).map((p) => (perItem ? `${p.fr} ×${qtyOf(p.id)}` : p.fr));
+  const quantities = perItem ? Object.fromEntries(PRODUCTS.filter((p) => products.includes(p.id)).map((p) => [p.fr, qtyOf(p.id)])) : null;
   const usageLabel = USAGES.find((u) => u.id === usage)?.fr ?? "";
   const heightClean = height.replace(/[^\d]/g, "").slice(0, 2);
 
@@ -284,7 +291,7 @@ export function DemandeLitClientView() {
       "Email": email.trim() || "—",
       "Dimension(s)": sizeLabels.join(" | "),
       "Hauteur du matelas": heightClean ? `${heightClean} cm` : "Non précisée",
-      "Articles souhaités": productLabels.join(" | "),
+      "Articles souhaités": productLines.join(" | "),
       "Nombre de lits": String(beds),
       "Usage": usageLabel,
       "Message": message.trim() || "—",
@@ -309,11 +316,12 @@ export function DemandeLitClientView() {
         email: email.trim() || null,
         city: city.trim() || null,
         message: message.trim() || null,
-        summary: [sizeLabels.join(", "), productLabels.join(", ")].filter(Boolean).join(" · "),
+        summary: [sizeLabels.join(", "), productLines.join(", ")].filter(Boolean).join(" · "),
         details: {
           sizes: sizeLabels,
           mattressHeight: heightClean ? `${heightClean} cm` : null,
-          products: productLabels,
+          products: productLines,
+          quantities,
           beds,
           usage: usageLabel,
           language: locale,
@@ -370,7 +378,7 @@ export function DemandeLitClientView() {
       tr("Bonjour Kansotex, je souhaite une demande de linge de lit.", "Hello Kansotex, I'd like a bedding request."),
       sizeLabels.length ? `${tr("Dimension", "Size")} : ${sizeLabels.join(", ")}` : null,
       heightClean ? `${tr("Hauteur matelas", "Mattress height")} : ${heightClean} cm` : null,
-      productLabels.length ? `${tr("Articles", "Items")} : ${productLabels.join(", ")}` : null,
+      productLines.length ? `${tr("Articles", "Items")} : ${productLines.join(", ")}` : null,
       beds > 1 ? `${tr("Nombre de lits", "Beds")} : ${beds}` : null,
       name ? `${tr("Nom", "Name")} : ${name}` : null,
       reference && reference !== "KTX-LIT" ? `Ref : ${reference}` : null,
@@ -752,6 +760,76 @@ export function DemandeLitClientView() {
                                 </div>
                               </div>
                             </div>
+
+                            {/* Optional quantities per item */}
+                            <div className={`overflow-hidden rounded-2xl border transition ${perItem ? "border-[#161513]/20 bg-white shadow-sm" : "border-dashed border-[#d8d1c5] bg-[#fcfbf8]"}`}>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={perItem}
+                                onClick={() => setPerItem((v) => !v)}
+                                className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left cursor-pointer"
+                              >
+                                <span className="min-w-0">
+                                  <span className="block text-sm font-semibold leading-tight">
+                                    {tr("Préciser les quantités par article", "Set a quantity for each item")}
+                                    <span className="ml-2 align-middle text-[9px] font-semibold uppercase tracking-[0.18em] text-[#c5a059]">{tr("Facultatif", "Optional")}</span>
+                                  </span>
+                                  <span className="mt-0.5 block text-[11px] text-[#161513]/50">
+                                    {tr("Ex. 20 draps housse, 5 parures et 6 housses de couette", "E.g. 20 fitted sheets, 5 sets and 6 duvet covers")}
+                                  </span>
+                                </span>
+                                <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${perItem ? "bg-[#161513]" : "bg-[#e5dfd5]"}`}>
+                                  <span className={`absolute top-0.5 h-5 w-5 rounded-full shadow transition-all ${perItem ? "left-[22px] bg-[#c5a059]" : "left-0.5 bg-white"}`} />
+                                </span>
+                              </button>
+                              {perItem && (
+                                <ul className="divide-y divide-[#efe9df] border-t border-[#efe9df]">
+                                  {PRODUCTS.filter((p) => products.includes(p.id)).map((p) => {
+                                    const n = qty[p.id] ?? beds;
+                                    return (
+                                      <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                                        <span className="min-w-0">
+                                          <span className="block truncate text-[13px] font-medium">{isEn ? p.en : p.fr}</span>
+                                          <span className="block text-[10px] uppercase tracking-[0.14em] text-[#161513]/40">{isEn ? p.unitEn : p.unitFr}</span>
+                                        </span>
+                                        <span className="flex shrink-0 items-center rounded-xl border border-[#e5dfd5] bg-[#fcfbf8] p-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => setItemQty(p.id, Math.max(1, (n || 1) - 1))}
+                                            disabled={n <= 1}
+                                            className="h-9 w-9 rounded-lg text-base hover:bg-[#f3eee5] disabled:opacity-30 cursor-pointer"
+                                            aria-label={tr(`Moins de ${p.fr}`, `Fewer ${p.en}`)}
+                                          >
+                                            −
+                                          </button>
+                                          <input
+                                            inputMode="numeric"
+                                            value={n === 0 ? "" : String(n)}
+                                            onChange={(e) => setItemQty(p.id, Number(e.target.value.replace(/\D/g, "").slice(0, 3)))}
+                                            onBlur={() => !qty[p.id] && setItemQty(p.id, beds)}
+                                            className="w-12 bg-transparent text-center text-sm font-semibold tabular-nums outline-none"
+                                            aria-label={tr(`Quantité ${p.fr}`, `Quantity ${p.en}`)}
+                                          />
+                                          <button
+                                            type="button"
+                                            onClick={() => setItemQty(p.id, (n || 0) + 1)}
+                                            disabled={n >= 999}
+                                            className="h-9 w-9 rounded-lg text-base hover:bg-[#f3eee5] disabled:opacity-30 cursor-pointer"
+                                            aria-label={tr(`Plus de ${p.fr}`, `More ${p.en}`)}
+                                          >
+                                            +
+                                          </button>
+                                        </span>
+                                      </li>
+                                    );
+                                  })}
+                                  {products.length === 0 && (
+                                    <li className="px-4 py-3 text-[12px] text-[#161513]/50">{tr("Sélectionnez d'abord vos articles ci-dessus.", "Select your items above first.")}</li>
+                                  )}
+                                </ul>
+                              )}
+                            </div>
                           </div>
                         )}
 
@@ -774,7 +852,7 @@ export function DemandeLitClientView() {
                                 {[
                                   ...sizeLabels,
                                   ...(heightClean ? [`H. ${heightClean} cm`] : []),
-                                  ...productLabels,
+                                  ...productLines,
                                   `${beds} ${tr(beds > 1 ? "lits" : "lit", beds > 1 ? "beds" : "bed")}`,
                                 ].map((c) => (
                                   <span key={c} className="rounded-full bg-white border border-[#e5dfd5] px-3 py-1 text-[11px] text-[#161513]/75">

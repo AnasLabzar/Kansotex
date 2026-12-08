@@ -33,6 +33,55 @@ body {
   font-family: var(--font-serif), Georgia, serif;
 }
 
+/* Command Center scrollbars — thin, rounded, on-brand (dark sidebar / cream content) */
+.kx-scroll-dark::-webkit-scrollbar,
+.kx-scroll::-webkit-scrollbar,
+html:has(.kx-admin)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.kx-scroll-dark::-webkit-scrollbar-track,
+.kx-scroll::-webkit-scrollbar-track,
+html:has(.kx-admin)::-webkit-scrollbar-track {
+  background: transparent;
+}
+.kx-scroll-dark::-webkit-scrollbar-thumb {
+  border: 2px solid #161513;
+  border-radius: 999px;
+  background: rgba(197, 160, 89, 0.28);
+}
+.kx-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: rgba(197, 160, 89, 0.6);
+}
+.kx-scroll::-webkit-scrollbar-thumb,
+html:has(.kx-admin)::-webkit-scrollbar-thumb {
+  border: 2px solid #f8f6f0;
+  border-radius: 999px;
+  background: rgba(22, 21, 19, 0.16);
+}
+.kx-scroll::-webkit-scrollbar-thumb:hover,
+html:has(.kx-admin)::-webkit-scrollbar-thumb:hover {
+  background: #c5a059;
+}
+html:has(.kx-admin) {
+  background: #f8f6f0;
+}
+.kx-scroll-dark::-webkit-scrollbar-corner,
+.kx-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports (-moz-appearance: none) {
+  .kx-scroll-dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(197, 160, 89, 0.35) transparent;
+  }
+  .kx-scroll,
+  html:has(.kx-admin) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(22, 21, 19, 0.2) transparent;
+  }
+}
+
 /* Bulletproof Cross-Browser Scrollbar Hiding */
 @utility no-scrollbar {
   -ms-overflow-style: none !important;

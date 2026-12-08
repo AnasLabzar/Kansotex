@@ -210,7 +210,7 @@ export function Modal({
               </div>
               <CloseButton onClick={onClose} />
             </header>
-            <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+            <div className="kx-scroll flex-1 overflow-y-auto px-6 py-5">{children}</div>
             {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[#efe9df] bg-[#faf8f5] px-6 py-4">{footer}</footer>}
           </motion.div>
         </div>
@@ -259,7 +259,7 @@ export function Drawer({
                 <CloseButton onClick={onClose} />
               </div>
             </header>
-            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
+            <div className="kx-scroll flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
             {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[#e5dfd5] bg-white px-6 py-4">{footer}</footer>}
           </motion.aside>
         </div>
@@ -368,7 +368,7 @@ export function Chips<T extends string>({ items, value, onChange }: { items: { v
 export function Table({ head, children, minWidth = 720 }: { head: (string | { label: string; align?: "right" | "center" })[]; children: ReactNode; minWidth?: number }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-[#e5dfd5] bg-white">
-      <div className="overflow-x-auto">
+      <div className="kx-scroll overflow-x-auto">
         <table className="w-full border-collapse text-left text-[13px]" style={{ minWidth }}>
           <thead>
             <tr className="border-b border-[#efe9df] bg-[#faf8f5]">

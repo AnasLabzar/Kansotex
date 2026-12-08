@@ -251,7 +251,7 @@ export function Funnel({ steps }: { steps: { name: string; value: number }[] }) 
 /** Data table fallback for any chart (accessibility). */
 export function SeriesTable({ data, columns }: { data: Record<string, string | number>[]; columns: { key: string; label: string }[] }) {
   return (
-    <div className="max-h-64 overflow-auto rounded-xl border border-[#efe9df]">
+    <div className="kx-scroll max-h-64 overflow-auto rounded-xl border border-[#efe9df]">
       <table className="w-full text-xs">
         <thead className="sticky top-0 bg-[#faf8f5] text-[#161513]/50">
           <tr>

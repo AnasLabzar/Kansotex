@@ -134,10 +134,16 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
-    label: "Ventes",
+    label: "Phase devis",
     items: [
-      { id: "leads", label: "Demandes", icon: I.leads, keywords: "devis contact lit prospects" },
-      { id: "orders", label: "Commandes", icon: I.orders, keywords: "boutique panier site" },
+      { id: "leads", label: "Demandes de devis", icon: I.leads, keywords: "devis contact lit prospects demande-lit sans prix" },
+      { id: "workshop", label: "Chantiers & confection", icon: I.workshop, keywords: "atelier b2b production devis" },
+    ],
+  },
+  {
+    label: "E-commerce",
+    items: [
+      { id: "orders", label: "Commandes", icon: I.orders, keywords: "boutique panier site checkout paiement" },
       { id: "customers", label: "Clients & B2B", icon: I.customers, keywords: "crm hotels architectes" },
       { id: "promos", label: "Promotions", icon: I.promos, keywords: "codes reduction remise" },
     ],
@@ -147,7 +153,6 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { id: "catalog", label: "Produits & tissus", icon: I.catalog, keywords: "catalogue sku prix" },
       { id: "stock", label: "Stocks & rouleaux", icon: I.stock, keywords: "inventaire bains lots mouvements metrage" },
-      { id: "workshop", label: "Chantiers & confection", icon: I.workshop, keywords: "atelier b2b production" },
       { id: "collections", label: "Collections", icon: I.collections, keywords: "categories univers" },
     ],
   },
@@ -422,7 +427,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           <kbd className="rounded border border-white/10 px-1.5 text-[10px] text-white/40">Ctrl K</kbd>
         </button>
       </div>
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]" aria-label="Administration">
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4 kx-scroll-dark" aria-label="Administration">
         {NAV_GROUPS.map((g) => (
           <div key={g.label}>
             <p className="px-3 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.28em] text-white/30">{g.label}</p>
@@ -491,7 +496,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
   );
 
   return (
-    <div className="min-h-screen bg-[#f8f6f0] font-sans text-[#161513] antialiased selection:bg-[#c5a059]/30">
+    <div className="kx-admin min-h-screen bg-[#f8f6f0] font-sans text-[#161513] antialiased selection:bg-[#c5a059]/30">
       {/* ---------------- Sidebar (desktop) ---------------- */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col bg-[#161513] text-[#faf8f5] lg:flex">{sidebar}</aside>
 
@@ -606,7 +611,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
                       Activer les notifications du navigateur (même onglet fermé)
                     </button>
                   )}
-                  <ul className="max-h-[360px] overflow-y-auto divide-y divide-[#efe9df]">
+                  <ul className="kx-scroll max-h-[360px] overflow-y-auto divide-y divide-[#efe9df]">
                     {notifs.length === 0 && <li className="px-4 py-8 text-center text-xs text-[#161513]/45">Aucune notification pour l&apos;instant.</li>}
                     {notifs.map((n) => (
                       <li key={n.id}>
@@ -675,7 +680,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           {(
             [
               { id: "overview", label: "Accueil", icon: I.overview },
-              { id: "leads", label: "Demandes", icon: I.leads },
+              { id: "leads", label: "Devis", icon: I.leads },
               { id: "orders", label: "Commandes", icon: I.orders },
               { id: "stock", label: "Stocks", icon: I.stock },
             ] as { id: Section; label: string; icon: React.ReactNode }[]

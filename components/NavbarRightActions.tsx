@@ -535,11 +535,11 @@ export function NavbarRightActions({
             className={`hidden md:inline-flex relative overflow-hidden items-center justify-center h-9 ${
               session?.role === "ADMIN" ? "w-[150px] sm:w-[165px] bg-[#1a1a1a] text-white border border-[#404040]" : "w-[130px] sm:w-[145px] bg-[#1c1b19] text-[#faf8f5]"
             } rounded-full text-xs font-sans font-medium hover:bg-[#2b2925] transition-all shadow-xs hover:shadow-md gap-2 shrink-0 cursor-pointer outline-none focus:outline-none`}
-            title={session?.role === "ADMIN" ? "Shopify Admin Dashboard" : (isEn ? "My Pro Profile" : "Mon Profil Pro")}
+            title={session?.role === "ADMIN" ? "Command Center" : (isEn ? "My Pro Profile" : "Mon Profil Pro")}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${session?.role === "ADMIN" ? "bg-amber-400" : "bg-emerald-400"} shrink-0 animate-pulse`} />
             <span className="text-[10px] font-sans uppercase tracking-widest whitespace-nowrap truncate px-1 font-bold">
-              {session?.role === "ADMIN" ? "SHOPIFY ADMIN" : session?.role ? `PRO ${session.role}` : (isEn ? "PRO SPACE" : "ESPACE PRO")}
+              {session?.role === "ADMIN" ? "COMMAND CENTER" : session?.role ? `PRO ${session.role}` : (isEn ? "PRO SPACE" : "ESPACE PRO")}
             </span>
           </motion.button>
 

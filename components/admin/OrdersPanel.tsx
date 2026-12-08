@@ -76,7 +76,7 @@ export function OrdersPanel({
         )}
       </PageTitle>
 
-      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <div className="flex min-w-max gap-1.5">
           {["ALL", ...Object.keys(ORDER_STATUS_META)].map((s) => (
             <button
@@ -260,7 +260,7 @@ export function OrderDrawer({
               </button>
             </header>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="kx-scroll flex-1 space-y-4 overflow-y-auto p-5">
               <div className="grid grid-cols-3 gap-2">
                 <Button href={order.phone ? waLink(order) : undefined} variant="primary" disabled={!order.phone}>
                   WhatsApp

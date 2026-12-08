@@ -87,7 +87,7 @@ export function WorkshopPanel({ onGo }: { onGo: (s: "finance-invoices") => void 
 
       {data && view === "board" && (
         <>
-          <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+          <div className="kx-scroll -mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
             <div className="grid min-w-[1040px] grid-cols-5 gap-3">
               {FLOW.map((s) => {
                 const col = orders.filter((o) => o.status === s);

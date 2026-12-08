@@ -78,7 +78,7 @@ export function LivePanel({
           {!live || live.recent.length === 0 ? (
             <p className="px-5 py-8 text-center text-xs text-[#161513]/45">Aucune activité.</p>
           ) : (
-            <ol className="max-h-[520px] divide-y divide-[#efe9df] overflow-y-auto">
+            <ol className="kx-scroll max-h-[520px] divide-y divide-[#efe9df] overflow-y-auto">
               {live.recent.map((e) => (
                 <li key={e.id}>
                   <button type="button" onClick={() => onOpenVisitor(e.visitorId)} className="flex w-full items-start gap-3 px-5 py-2.5 text-left hover:bg-[#faf8f5] cursor-pointer">

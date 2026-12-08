@@ -121,7 +121,7 @@ export function CommandPalette({
               {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#e5dfd5] border-t-[#c5a059]" />}
               <kbd className="hidden rounded-md border border-[#e5dfd5] px-1.5 py-0.5 text-[10px] text-[#161513]/45 sm:block">Échap</kbd>
             </div>
-            <ul className="max-h-[56vh] overflow-y-auto p-2">
+            <ul className="kx-scroll max-h-[56vh] overflow-y-auto p-2">
               {pages.length > 0 && <li className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#161513]/35">Pages</li>}
               {items.map((it, i) => {
                 const on = i === active;

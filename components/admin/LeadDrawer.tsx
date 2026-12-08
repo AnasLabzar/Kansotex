@@ -9,6 +9,7 @@ const DETAIL_LABELS: Record<string, string> = {
   sizes: "Dimension(s)",
   mattressHeight: "Hauteur du matelas",
   products: "Articles",
+  quantities: "Quantités",
   beds: "Nombre de lits",
   usage: "Usage",
   language: "Langue",
@@ -28,7 +29,7 @@ function renderValue(v: unknown): string {
     return v.join(", ") || "—";
   }
   if (typeof v === "boolean") return v ? "Oui" : "Non";
-  if (typeof v === "object") return JSON.stringify(v);
+  if (typeof v === "object") return Object.entries(v as Record<string, unknown>).map(([k, n]) => `${k} ×${n}`).join(" · ");
   return String(v);
 }
 
@@ -124,7 +125,7 @@ export function LeadDrawer({
               </button>
             </header>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="kx-scroll flex-1 space-y-4 overflow-y-auto p-5">
               {/* Quick actions */}
               <div className="grid grid-cols-3 gap-2">
                 <Button href={lead.phone ? waLink(lead) : undefined} variant="primary" disabled={!lead.phone}>

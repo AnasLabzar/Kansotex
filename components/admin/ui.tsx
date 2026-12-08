@@ -267,7 +267,7 @@ export const STATUS_META: Record<string, { label: string; dot: string; bg: strin
 };
 
 export const TYPE_META: Record<string, { label: string; short: string }> = {
-  DEMANDE_LIT: { label: "Demande de lit", short: "Lit" },
+  DEMANDE_LIT: { label: "Devis · Linge de lit", short: "Devis lit" },
   DEVIS: { label: "Devis", short: "Devis" },
   CONTACT: { label: "Contact", short: "Contact" },
   NEWSLETTER: { label: "Newsletter", short: "News" },
