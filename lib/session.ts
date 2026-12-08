@@ -148,7 +148,8 @@ export async function loginAsAdmin(extra?: {
     {
       isPro: true,
       role: "ADMIN",
-      tradeDiscount: 0.35,
+      // Admins see full public prices: no trade discount
+      tradeDiscount: 0,
       name: extra?.name || "Direction Kansotex",
       companyName: extra?.companyName || "Kansotex Marrakech",
       email: extra?.email,

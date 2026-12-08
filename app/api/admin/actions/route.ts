@@ -273,10 +273,11 @@ export async function POST(req: Request) {
 
       case "UPDATE_USER_FULL": {
         const { userId, role, tradeDiscount, isVerifiedPro, companyName, siret } = payload;
+        const isAdminRole = role === "ADMIN";
         await db.orm.public.User.where({ id: userId }).update({
           role: role as any,
-          tradeDiscount: parseFloat(tradeDiscount),
-          isVerifiedPro: Boolean(isVerifiedPro),
+          tradeDiscount: isAdminRole ? 0 : parseFloat(tradeDiscount) || 0,
+          isVerifiedPro: isAdminRole ? false : Boolean(isVerifiedPro),
           companyName: companyName?.trim() || undefined,
           siret: siret?.trim() || undefined,
         });

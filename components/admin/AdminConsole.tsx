@@ -12,6 +12,7 @@ import { GooglePanel } from "./GooglePanel";
 import { AccountPanel } from "./AccountPanel";
 import { OrderDrawer, OrdersPanel } from "./OrdersPanel";
 import { money, timeAgo, TYPE_META } from "./ui";
+import { UsersPanel } from "./UsersPanel";
 import type { AdminFlags, Lead, Live, Order, Section } from "./types";
 
 // =============================================================================
@@ -42,6 +43,7 @@ const I = {
   visitors: <path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1m18 0v-1a4 4 0 0 0-3-3.87M13 4.13a4 4 0 0 1 0 7.75M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />,
   live: <path d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v.01M3 18h18" />,
   google: <path d="M3 3v18h18M7 15l4-4 3 3 6-6" />,
+  users: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0M18.5 3.5l1.2 1.2 2.3-2.4" />,
   account: <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.3 7.3 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.3 7.3 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z" />,
   shop: <path d="M5 8h14l-1 12H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2" />,
   bell: <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />,
@@ -102,6 +104,7 @@ const NAV: { id: Section; label: string; icon: React.ReactNode }[] = [
   { id: "orders", label: "Commandes", icon: I.orders },
   { id: "visitors", label: "Visiteurs", icon: I.visitors },
   { id: "live", label: "En direct", icon: I.live },
+  { id: "users", label: "Utilisateurs", icon: I.users },
   { id: "google", label: "Google", icon: I.google },
   { id: "account", label: "Compte", icon: I.account },
 ];
@@ -440,6 +443,7 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
           {section === "leads" && <LeadsPanel onOpenLead={setOpenLead} refreshKey={leadsRefresh} lastUpdated={lastUpdated} />}
           {section === "visitors" && <VisitorsPanel onOpenVisitor={setOpenVisitor} />}
           {section === "live" && <LivePanel live={live} onOpenVisitor={setOpenVisitor} onOpenLead={setOpenLead} />}
+          {section === "users" && <UsersPanel />}
           {section === "google" && <GooglePanel />}
           {section === "account" && <AccountPanel flags={flags} />}
         </div>
@@ -506,6 +510,7 @@ export function AdminConsole({ flags, locale }: { flags: AdminFlags; locale: str
             >
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#e5dfd5]" />
               {[
+                { label: "Utilisateurs & accès", icon: I.users, onClick: () => go("users") },
                 { label: "Google Analytics & Search Console", icon: I.google, onClick: () => go("google") },
                 { label: "Compte & mot de passe", icon: I.account, onClick: () => go("account") },
                 { label: "Boutique & catalogue", icon: I.shop, onClick: () => (window.location.href = `/${locale}/admin/boutique`) },

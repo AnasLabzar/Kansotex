@@ -179,4 +179,22 @@ export type AdminFlags = {
   smtp?: { configured: boolean; host: string; user: string | null };
 };
 
-export type Section = "overview" | "leads" | "orders" | "visitors" | "live" | "google" | "account";
+export type Section = "overview" | "leads" | "orders" | "visitors" | "live" | "users" | "google" | "account";
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  name: string;
+  firstName: string;
+  lastName: string;
+  role: "ADMIN" | "ARCHITECT" | "DECORATOR" | "HOTEL" | "CUSTOMER" | string;
+  companyName: string | null;
+  siret: string | null;
+  isVerifiedPro: boolean;
+  tradeDiscount: number;
+  login: "password" | "otp";
+  hasPassword: boolean;
+  isMe: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
