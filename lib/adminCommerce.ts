@@ -13,12 +13,10 @@ const orm = db.orm.public as any;
 
 export const iso = (v: unknown): string => {
   if (!v) return "";
-  if (typeof v === "string") return v.includes("T") ? v : new Date(v.replace(" ", "T")).toISOString();
-  try {
-    return new Date(String(v)).toISOString();
-  } catch {
-    return String(v);
-  }
+  // Postgres text form: "2026-10-03 21:38:00.399+00" → ISO with a full "+00:00" offset
+  const s = String(v).trim().replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00");
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? String(v) : d.toISOString();
 };
 
 /** True when the error means "table does not exist" (migration not applied yet). */
@@ -537,8 +535,10 @@ export async function getCustomers() {
   });
 
   const userById = new Map<string, any>();
+  const buyers = new Set(orders.map((o: any) => o.userId).filter(Boolean));
   for (const u of users) {
-    if (u.role === "ADMIN") continue;
+    // Team accounts only appear when they placed orders (e.g. on behalf of a client)
+    if (u.role === "ADMIN" && !buyers.has(u.id)) continue;
     userById.set(u.id, u);
     const k = keyOf(u.email);
     const c = touch(k, () => blank(k, userName(u)), iso(u.createdAt));

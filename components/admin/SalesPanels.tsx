@@ -122,7 +122,7 @@ export function CustomersPanel({ onGo }: { onGo: (s: "users") => void }) {
                   </td>
                   <td className={tdCls}>
                     <div className="flex flex-wrap gap-1">
-                      <Badge tone={c.isPro ? "gold" : "neutral"}>{c.isPro ? ROLE_LABEL[c.role] || "Pro" : "Particulier"}</Badge>
+                      <Badge tone={c.isPro ? "gold" : "neutral"}>{c.role === "ADMIN" ? "Équipe" : c.isPro ? ROLE_LABEL[c.role] || "Pro" : "Particulier"}</Badge>
                       {c.discount > 0 && <Badge tone="ink">−{Math.round(c.discount * 100)} %</Badge>}
                       {!c.userId && <Badge>Sans compte</Badge>}
                     </div>

@@ -524,7 +524,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           >
             <Icon d={I.menu} className="h-4 w-4" />
           </button>
-          <div className="hidden min-w-0 items-center gap-2 text-[12px] lg:flex">
+          <div className="hidden min-w-0 items-center gap-2 whitespace-nowrap text-[12px] lg:flex">
             <span className="text-[#161513]/40">{groupOf(section)}</span>
             <span className="text-[#161513]/25">/</span>
             <span className="truncate font-semibold">{current?.label}</span>

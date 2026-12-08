@@ -428,7 +428,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
     <div className="rounded-2xl border border-[#e5dfd5] bg-white p-4 sm:p-5">
       <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#161513]/45">{label}</p>
       <p
-        className={`mt-2.5 font-termina text-[20px] leading-none tabular-nums sm:text-[22px] ${
+        className={`mt-2.5 truncate font-termina text-[20px] leading-tight tabular-nums sm:text-[22px] ${
           tone === "red" ? "text-[#a3402a]" : tone === "green" ? "text-[#2f6b3f]" : tone === "gold" ? "text-[#9a7633]" : "text-[#161513]"
         }`}
       >

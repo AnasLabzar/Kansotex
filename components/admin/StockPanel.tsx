@@ -132,9 +132,9 @@ export function StockPanel() {
                         </div>
                       </div>
                     </td>
-                    <td className={`${tdCls} font-mono text-[11px] text-[#161513]/60`}>{r.v.sku}</td>
+                    <td className={`${tdCls} whitespace-nowrap font-mono text-[11px] text-[#161513]/60`}>{r.v.sku}</td>
                     <td className={tdCls}>
-                      <div className="flex max-w-[220px] flex-wrap gap-1">
+                      <div className="flex max-w-[220px] flex-wrap gap-1 whitespace-nowrap">
                         {r.v.lots.length === 0 && <span className="text-[11px] text-[#161513]/35">—</span>}
                         {r.v.lots.map((l) => (
                           <span
