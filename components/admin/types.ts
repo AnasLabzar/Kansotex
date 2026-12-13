@@ -191,6 +191,7 @@ export type Section =
   | "promos"
   | "catalog"
   | "stock"
+  | "packaging"
   | "workshop"
   | "collections"
   | "finance-revenue"

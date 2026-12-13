@@ -15,6 +15,7 @@ import { timeAgo, TYPE_META } from "./ui";
 import { UsersPanel } from "./UsersPanel";
 import { CatalogPanel, CollectionsPanel } from "./CatalogPanel";
 import { StockPanel } from "./StockPanel";
+import { PackagingStudio } from "./packaging/PackagingStudio";
 import { WorkshopPanel } from "./WorkshopPanel";
 import { CustomersPanel, PromosPanel } from "./SalesPanels";
 import { FinancePanel, type FinanceTab } from "./FinancePanel";
@@ -59,6 +60,7 @@ const I = {
   customers: <path d="M3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-4h4m-2-2v4" />,
   promos: <path d="M3 12V4h8l10 10-8 8L3 12Zm5-4h.01" />,
   catalog: <path d="M21 8 12 3 3 8m18 0-9 5m9-5v8l-9 5m0-8L3 8m9 5v8M3 8v8l9 5" />,
+  packaging: <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Zm0 0 9 4.5m0 0 9-4.5M12 12v9M7.5 5.2l9 4.6" />,
   stock: <path d="M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3Zm0 0v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />,
   workshop: <path d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14-17L8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" />,
   collections: <path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z" />,
@@ -172,6 +174,7 @@ const NAV_GROUPS: { label: string; icon: React.ReactNode; items: NavItem[] }[] =
     items: [
       { id: "catalog", label: "Produits & tissus", icon: I.catalog, keywords: "catalogue sku prix" },
       { id: "stock", label: "Stocks & rouleaux", icon: I.stock, keywords: "inventaire bains lots mouvements metrage" },
+      { id: "packaging", label: "Packaging studio", icon: I.packaging, keywords: "carton emballage boite coffret sticker etiquette expedition ticket tva code barre qr 3d plan decoupe devis" },
       { id: "collections", label: "Collections", icon: I.collections, keywords: "categories univers" },
     ],
   },
@@ -806,6 +809,7 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
             {section === "promos" && <PromosPanel />}
             {section === "catalog" && <CatalogPanel />}
             {section === "stock" && <StockPanel />}
+            {section === "packaging" && <PackagingStudio />}
             {section === "workshop" && <WorkshopPanel onGo={go} />}
             {section === "collections" && <CollectionsPanel />}
             {section.startsWith("finance-") && <FinancePanel tab={financeTab} onTab={(t) => go(`finance-${t}` as Section)} />}

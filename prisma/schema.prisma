@@ -443,3 +443,23 @@ model Setting {
   value     String
   updatedAt temporal.updatedAtString()
 }
+
+// Packaging studio: cartons, stickers, labels and cards designed in the admin.
+// `data` holds the full design as JSON; `status` drives the approval workflow.
+model PackagingDesign {
+  id         String  @id @default(uuid())
+  name       String
+  kind       String  // box | sticker | label | ticket | card
+  category   String  // premium | ecommerce | hospitality | gift | samples | accessories
+  status     String  @default("DRAFT") // DRAFT | REVIEW | APPROVED | REJECTED | ARCHIVED
+  position   Int     @default(0)
+  data       String
+  note       String?
+  author     String?
+  approvedBy String?
+  approvedAt String?
+  createdAt  temporal.createdAtString()
+  updatedAt  temporal.updatedAtString()
+
+  @@index([status])
+}
