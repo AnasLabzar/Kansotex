@@ -350,7 +350,7 @@ function VariantModal({ open, productId, onClose, onCreated }: { open: boolean; 
         <Field label="SKU">
           <Input value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value })} placeholder="LIT-PERC-BLC-240" />
         </Field>
-        <div className="grid grid-cols-[1fr_auto] gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
           <Field label="Couleur">
             <Input value={f.colorNameFr} onChange={(e) => setF({ ...f, colorNameFr: e.target.value })} placeholder="Blanc pur" />
           </Field>

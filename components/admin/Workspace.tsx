@@ -15,14 +15,14 @@ type InsightsRes = { insights: Insights };
 
 export const PROFILE_META: Record<Profile, { label: string; hint: string; sections: Section[] | "all" }> = {
   direction: { label: "Direction", hint: "Vue complète, pilotage et objectifs", sections: "all" },
-  commercial: { label: "Commercial", hint: "Devis, clients, relances", sections: ["overview", "stats", "live", "leads", "workshop", "orders", "customers", "promos", "account"] },
-  atelier: { label: "Atelier & stock", hint: "Chantiers, stocks, catalogue", sections: ["overview", "stats", "workshop", "catalog", "stock", "collections", "orders", "account"] },
+  commercial: { label: "Commercial", hint: "Devis, clients, relances", sections: ["overview", "stats", "live", "leads", "workshop", "orders", "customers", "promos", "packaging", "account"] },
+  atelier: { label: "Atelier & stock", hint: "Chantiers, stocks, catalogue", sections: ["overview", "stats", "workshop", "catalog", "stock", "packaging", "collections", "orders", "account"] },
   finance: {
     label: "Comptabilité",
     hint: "Factures, paiements, charges",
     sections: ["overview", "stats", "orders", "customers", "finance-revenue", "finance-invoices", "finance-payments", "finance-expenses", "settings", "account"],
   },
-  marketing: { label: "Marketing & site", hint: "Visiteurs, SEO, contenu", sections: ["overview", "stats", "live", "visitors", "google", "leads", "promos", "content", "seo", "agency", "account"] },
+  marketing: { label: "Marketing & site", hint: "Visiteurs, SEO, contenu", sections: ["overview", "stats", "live", "visitors", "google", "leads", "customers", "promos", "content", "seo", "agency", "account"] },
 };
 
 /** Tools shown first on the dashboard, per profile */
@@ -42,7 +42,7 @@ const TOOLS: Record<Profile, { label: string; hint: string; section: Section }[]
   atelier: [
     { label: "Stocks & rouleaux", hint: "réception, inventaire", section: "stock" },
     { label: "Chantiers", hint: "confection en cours", section: "workshop" },
-    { label: "Produits & tissus", hint: "fiches & variantes", section: "catalog" },
+    { label: "Packaging studio", hint: "cartons, BL, colisage", section: "packaging" },
     { label: "Commandes", hint: "à préparer", section: "orders" },
   ],
   finance: [
@@ -117,17 +117,18 @@ export function Ring({ value, size = 92, stroke = 8, label, dark = false }: { va
 
 export function ProgressRow({ label, value, detail, onClick }: { label: string; value: number; detail?: string; onClick?: () => void }) {
   const Tag = onClick ? "button" : "div";
+  const empty = !!detail && /^0\s*\/\s*0$/.test(detail.trim());
   return (
     <Tag type={onClick ? "button" : undefined} onClick={onClick} className={`block w-full text-left ${onClick ? "group cursor-pointer" : ""}`}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="truncate text-[12px] font-medium text-[#161513]/75 group-hover:text-[#161513]">{label}</span>
         <span className="shrink-0 text-[11px] tabular-nums text-[#161513]/45">
           {detail && <span className="mr-2">{detail}</span>}
-          <b className="font-semibold text-[#161513]">{value} %</b>
+          <b className="font-semibold text-[#161513]">{empty ? "—" : `${value} %`}</b>
         </span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#efe9df]">
-        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(2, value)}%`, background: toneOf(value) }} />
+        <div className="h-full rounded-full transition-all duration-700" style={{ width: empty ? "0%" : `${Math.max(2, value)}%`, background: toneOf(value) }} />
       </div>
     </Tag>
   );

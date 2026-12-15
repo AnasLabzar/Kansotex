@@ -18,6 +18,7 @@ import {
 } from "./ui";
 import type { Order } from "./types";
 import { useMoney, useSwipeToClose } from "./kit";
+import { OrdersInsights } from "./OrdersInsights";
 
 type OrdersResponse = { orders: Order[]; counts: { status: string; n: number }[] };
 
@@ -57,6 +58,11 @@ export function OrdersPanel({
     queueMicrotask(() => setData((d) => (d ? { ...d, orders: d.orders.map((o) => (o.id === lastUpdated.id ? lastUpdated : o)) } : d)));
   }, [lastUpdated, setData]);
 
+  // Analytics always read the whole (unfiltered) list; reuse the main payload when it is already unfiltered.
+  const needAll = status !== "ALL" || !!debounced;
+  const allApi = useApi<OrdersResponse>(needAll ? `/api/admin/orders?status=ALL&q=&_=${refreshKey}` : null);
+  const allOrders = needAll ? allApi.data?.orders : data?.orders;
+
   const counts = useMemo(() => {
     const m: Record<string, number> = { ALL: 0 };
     for (const c of data?.counts || []) {
@@ -77,6 +83,8 @@ export function OrdersPanel({
           </span>
         )}
       </PageTitle>
+
+      {allOrders && allOrders.length > 0 && <OrdersInsights orders={allOrders} />}
 
       <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <div className="flex min-w-max gap-1.5">

@@ -15,6 +15,7 @@ import { timeAgo, TYPE_META } from "./ui";
 import { UsersPanel } from "./UsersPanel";
 import { CatalogPanel, CollectionsPanel } from "./CatalogPanel";
 import { StockPanel } from "./StockPanel";
+import { ProfileFocus } from "./ProfileFocus";
 import { PackagingStudio } from "./packaging/PackagingStudio";
 import { WorkshopPanel } from "./WorkshopPanel";
 import { CustomersPanel, PromosPanel } from "./SalesPanels";
@@ -520,7 +521,11 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
           <kbd className="rounded border border-white/10 px-1.5 text-[10px] text-white/40">Ctrl K</kbd>
         </button>
       </div>
-      <nav className="flex-1 space-y-2 overflow-y-auto px-3 pb-4 kx-scroll-dark" aria-label="Administration">
+      <nav
+        className="flex-1 space-y-2 overflow-y-auto px-3 pb-8 pt-1 kx-scroll-dark"
+        aria-label="Administration"
+        style={{ maskImage: "linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 36px), transparent 100%)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 36px), transparent 100%)" }}
+      >
         {visibleGroups.map((g) => {
           const hasActive = g.items.some((n) => n.id === section);
           const open = hasActive || !closedGroups.includes(g.label);
@@ -796,7 +801,12 @@ function Console({ flags, locale }: { flags: AdminFlags; locale: string }) {
                 onOpenLead={setOpenLead}
                 onOpenOrder={setOpenOrder}
                 onGo={go}
-                tools={<RoleTools profile={profile} onGo={go} onTasks={() => setTasksOpen(true)} onCopilot={() => setCopilotOpen(true)} />}
+                tools={
+                  <>
+                    <RoleTools profile={profile} onGo={go} onTasks={() => setTasksOpen(true)} onCopilot={() => setCopilotOpen(true)} />
+                    <ProfileFocus key={profile} profile={profile} onGo={go} />
+                  </>
+                }
                 commerce={<CommerceStrip onGo={go} />}
               />
             )}

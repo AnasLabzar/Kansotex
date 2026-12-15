@@ -209,12 +209,16 @@ export async function getOverview(days: number) {
     if (v.city) bump(cities, v.city);
   }
 
-  // Bed sizes requested
+  // Bed sizes requested — "160x200", "160 X 200cm" and "160 × 200 cm" are one size
+  const normalizeSize = (raw: string) => {
+    const m = raw.match(/(\d{2,3})\s*[x×*]\s*(\d{2,3})/i);
+    return m ? `${m[1]} × ${m[2]} cm` : raw.trim();
+  };
   const sizes = new Map<string, { v: number; s?: number }>();
   for (const l of realLeads) {
     const d = parseJson(l.details);
     const list = Array.isArray(d.sizes) ? (d.sizes as string[]) : [];
-    for (const s of list) bump(sizes, String(s));
+    for (const s of list) bump(sizes, normalizeSize(String(s)));
   }
 
   // Funnel for the bed-request landing page

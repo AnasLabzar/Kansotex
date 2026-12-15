@@ -13,7 +13,7 @@ function niceMax(v: number): number {
   if (v <= 4) return 4;
   const p = Math.pow(10, Math.floor(Math.log10(v)));
   const n = v / p;
-  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((x) => n <= x) || 10;
   return step * p;
 }
 
@@ -23,6 +23,14 @@ function shortDate(d: string) {
 }
 
 type Point = { date: string; value: number };
+
+/** Axis tick: compact above 10 000 so labels never overflow the gutter. */
+function tick(n: number) {
+  const a = Math.abs(n);
+  if (a >= 1e6) return `${fmt(n / 1e6, a >= 1e7 ? 0 : 1)} M`;
+  if (a >= 1e4) return `${fmt(n / 1e3, 0)} k`;
+  return fmt(n);
+}
 
 /** Area/line chart with crosshair tooltip. */
 export function AreaChart({
@@ -79,12 +87,12 @@ export function AreaChart({
             <g key={t}>
               <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke={C.lineSoft} strokeWidth="1" />
               <text x={pad.l - 8} y={y(t) + 3.5} textAnchor="end" className="fill-[#161513]/40 text-[10px] tabular-nums">
-                {fmt(t)}
+                {tick(t)}
               </text>
             </g>
           ))}
           {data.map((d, i) =>
-            i % labelEvery === 0 || i === data.length - 1 ? (
+            (i % labelEvery === 0 && data.length - 1 - i >= labelEvery * 0.75) || i === data.length - 1 ? (
               <text key={d.date} x={x(i)} y={height - 6} textAnchor={i === 0 ? "start" : i === data.length - 1 ? "end" : "middle"} className="fill-[#161513]/40 text-[10px]">
                 {shortDate(d.date)}
               </text>
@@ -134,7 +142,7 @@ export function BarChart({ data, height = 110, label, color = C.gold }: { data: 
         <svg width={w} height={height} role="img" aria-label={label} onPointerLeave={() => setHover(null)}>
           <line x1={pad.l} x2={w - pad.r} y1={pad.t + ih} y2={pad.t + ih} stroke={C.line} />
           <text x={pad.l - 8} y={pad.t + 8} textAnchor="end" className="fill-[#161513]/40 text-[10px] tabular-nums">
-            {fmt(max)}
+            {tick(max)}
           </text>
           {data.map((d, i) => {
             const h = (d.value / max) * ih;
@@ -205,9 +213,9 @@ export function BarList({
               <span className="relative flex h-full items-center px-2.5 text-xs text-[#161513] truncate">{nameFormat(it.name)}</span>
             </div>
             {secondaryLabel && (
-              <span className="w-14 text-right text-xs font-semibold tabular-nums text-[#c5a059]">{it.secondary ? fmt(it.secondary) : "–"}</span>
+              <span className="min-w-14 shrink-0 whitespace-nowrap text-right text-xs font-semibold tabular-nums text-[#c5a059]">{it.secondary ? fmt(it.secondary) : "–"}</span>
             )}
-            <span className="w-14 text-right text-xs font-semibold tabular-nums text-[#161513]">{format(it.value)}</span>
+            <span className="min-w-14 shrink-0 whitespace-nowrap text-right text-xs font-semibold tabular-nums text-[#161513]">{format(it.value)}</span>
           </li>
         ))}
       </ul>

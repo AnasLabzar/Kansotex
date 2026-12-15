@@ -371,6 +371,8 @@ export function estimateAccessory(d: Design, t: Tariffs, qty: number, tvaRate: n
   } else if (d.kind === "card") {
     lines.push({ label: "Carte A6 couché 350 g recto-verso", oneTime: t.printSetupPerColor, perUnit: t.card });
     if (d.foil !== "none") lines.push({ label: "Dorure à chaud (cliché)", oneTime: t.foilPlate, perUnit: t.foilPerUnit });
+  } else if (d.kind === "delivery" || d.kind === "packing") {
+    lines.push({ label: "Impression A4 laser (bon / liasse)", oneTime: 0, perUnit: 0.6 });
   } else if (d.kind === "label") {
     lines.push({ label: "Étiquette thermique 100 × 150 mm (rouleau)", oneTime: 0, perUnit: 0.22 });
   } else {

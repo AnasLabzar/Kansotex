@@ -3,8 +3,27 @@
 import { useMemo, useState } from "react";
 import { useApi } from "./useApi";
 import { BarList } from "./charts";
+import { Columns, Ring, SegmentBar } from "./insights";
 import { Button, Card, dateTime, Empty, PageTitle, PAYMENT_LABEL, Segmented, Skeleton, timeAgo } from "./ui";
-import { Badge, Chips, downloadCsv, Field, Input, Modal, rowCls, SearchInput, Select, send, SetupNotice, Stat, Table, tdCls, Textarea, useMoney, useToast } from "./kit";
+import {
+  Badge,
+  Chips,
+  downloadCsv,
+  Field,
+  Input,
+  Modal,
+  rowCls,
+  SearchInput,
+  Select,
+  send,
+  SetupNotice,
+  Stat,
+  Table,
+  tdCls,
+  Textarea,
+  useMoney,
+  useToast,
+} from "./kit";
 
 type Sale = {
   id: string;
@@ -40,8 +59,24 @@ type Invoice = {
   paidAt: string | null;
   createdAt: string;
 };
-type Expense = { id: string; date: string; category: string; label: string; supplier: string | null; amount: number; currency: string; note: string | null; author: string | null };
-type Finance = { sales: Sale[]; invoices: Invoice[]; expenses: Expense[]; ready: boolean; tvaRate: number };
+type Expense = {
+  id: string;
+  date: string;
+  category: string;
+  label: string;
+  supplier: string | null;
+  amount: number;
+  currency: string;
+  note: string | null;
+  author: string | null;
+};
+type Finance = {
+  sales: Sale[];
+  invoices: Invoice[];
+  expenses: Expense[];
+  ready: boolean;
+  tvaRate: number;
+};
 
 export type FinanceTab = "revenue" | "invoices" | "payments" | "expenses";
 
@@ -69,7 +104,10 @@ function monthKey(d: string) {
   return d.slice(0, 7);
 }
 function monthLabel(k: string) {
-  return new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
+  return new Date(`${k}-15T12:00:00`).toLocaleDateString("fr-FR", {
+    month: "short",
+    year: "2-digit",
+  });
 }
 
 export function FinancePanel({ tab, onTab }: { tab: FinanceTab; onTab: (t: FinanceTab) => void }) {
@@ -103,7 +141,7 @@ export function FinancePanel({ tab, onTab }: { tab: FinanceTab; onTab: (t: Finan
 // ---------------------------------------------------------------------------
 
 function Revenue({ data }: { data: Finance }) {
-  const { fmt, convert } = useMoney();
+  const { fmt, convert, cur } = useMoney();
   const [months, setMonths] = useState(12);
   const since = months ? new Date(new Date().getFullYear(), new Date().getMonth() - months + 1, 1).toISOString().slice(0, 10) : "";
   const sales = data.sales.filter((s) => !s.cancelled && (!since || s.createdAt >= since));
@@ -120,17 +158,45 @@ function Revenue({ data }: { data: Finance }) {
     const n = months || 12;
     const now = new Date();
     for (let i = n - 1; i >= 0; i--) keys.push(new Date(now.getFullYear(), now.getMonth() - i, 15).toISOString().slice(0, 7));
-    const m = new Map(keys.map((k) => [k, { rev: 0, exp: 0 }]));
-    for (const s of data.sales) if (!s.cancelled && m.has(monthKey(s.createdAt))) m.get(monthKey(s.createdAt))!.rev += inEur(s.total, s.currency);
+    const m = new Map(keys.map((k) => [k, { site: 0, b2b: 0, cashed: 0, exp: 0 }]));
+    for (const s of data.sales) {
+      const b = m.get(monthKey(s.createdAt));
+      if (!b || s.cancelled) continue;
+      const v = inEur(s.total, s.currency);
+      if (s.source === "B2B") b.b2b += v;
+      else b.site += v;
+      if (s.paid) b.cashed += v;
+    }
     for (const e of data.expenses) if (m.has(monthKey(e.date))) m.get(monthKey(e.date))!.exp += inEur(e.amount, e.currency);
-    return keys.map((k) => ({ k, ...m.get(k)! }));
+    return keys.map((k) => ({
+      k,
+      ...m.get(k)!,
+      rev: m.get(k)!.site + m.get(k)!.b2b,
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, months]);
-  const max = Math.max(1, ...series.map((s) => Math.max(s.rev, s.exp)));
+  const disp = (eur: number) => convert(eur, "EUR");
+  const compactDisp = (n: number) => fmt(n, cur, { compact: true });
+  const byCat = Object.entries(
+    expenses.reduce<Record<string, number>>((acc, e) => {
+      acc[e.category] = (acc[e.category] || 0) + inEur(e.amount, e.currency);
+      return acc;
+    }, {}),
+  )
+    .map(([k, v]) => ({ name: CAT_LABEL[k] || k, value: v }))
+    .sort((a, b) => b.value - a.value);
+  const margin = revenue ? ((revenue - spent) / revenue) * 100 : 0;
+  const best = [...series].sort((a, b) => b.rev - a.rev)[0];
 
   const byChannel = [
-    { name: "Boutique en ligne", value: sales.filter((s) => s.source === "SHOP").reduce((t, s) => t + inEur(s.total, s.currency), 0) },
-    { name: "Atelier B2B", value: sales.filter((s) => s.source === "B2B").reduce((t, s) => t + inEur(s.total, s.currency), 0) },
+    {
+      name: "Boutique en ligne",
+      value: sales.filter((s) => s.source === "SHOP").reduce((t, s) => t + inEur(s.total, s.currency), 0),
+    },
+    {
+      name: "Atelier B2B",
+      value: sales.filter((s) => s.source === "B2B").reduce((t, s) => t + inEur(s.total, s.currency), 0),
+    },
   ];
   const topClients = Object.values(
     sales.reduce<Record<string, { name: string; value: number }>>((acc, s) => {
@@ -138,7 +204,7 @@ function Revenue({ data }: { data: Finance }) {
       acc[k] = acc[k] || { name: k, value: 0 };
       acc[k].value += inEur(s.total, s.currency);
       return acc;
-    }, {})
+    }, {}),
   )
     .sort((a, b) => b.value - a.value)
     .slice(0, 6);
@@ -155,42 +221,175 @@ function Revenue({ data }: { data: Finance }) {
           <p className="mt-2.5 font-termina text-[20px] leading-none tabular-nums sm:text-[22px]">{fmt(revenue, "EUR", { compact: true })}</p>
           <p className="mt-2 text-[11px] text-white/50">{sales.length} commandes TTC</p>
         </div>
-        <Stat label="Encaissé" value={fmt(cashed, "EUR", { compact: true })} hint={`${revenue ? Math.round((cashed / revenue) * 100) : 0} % du CA`} tone="green" />
+        <Stat
+          label="Encaissé"
+          value={fmt(cashed, "EUR", { compact: true })}
+          hint={`${revenue ? Math.round((cashed / revenue) * 100) : 0} % du CA`}
+          tone="green"
+        />
         <Stat label="Charges" value={fmt(spent, "EUR", { compact: true })} hint={`${expenses.length} dépense(s)`} />
-        <Stat label="Résultat (encaissé − charges)" value={fmt(cashed - spent, "EUR", { compact: true })} hint={`panier moyen ${fmt(aov)}`} tone={cashed - spent >= 0 ? "gold" : "red"} />
+        <Stat
+          label="Résultat (encaissé − charges)"
+          value={fmt(cashed - spent, "EUR", { compact: true })}
+          hint={`panier moyen ${fmt(aov)}`}
+          tone={cashed - spent >= 0 ? "gold" : "red"}
+        />
       </div>
 
-      <Card title="Revenus et charges par mois" subtitle="CA commandé (hors annulations) face aux dépenses saisies">
-        <div className="flex h-[220px] items-end gap-2 sm:gap-3">
-          {series.map((s) => (
-            <div key={s.k} className="group flex h-full flex-1 flex-col justify-end" title={`${monthLabel(s.k)} — CA ${fmt(s.rev)} · charges ${fmt(s.exp)}`}>
-              <div className="flex flex-1 items-end justify-center gap-[3px]">
-                <div className="w-1/2 max-w-[22px] rounded-t-md bg-[#161513] transition-all group-hover:bg-[#c5a059]" style={{ height: `${(s.rev / max) * 100}%`, minHeight: s.rev ? 3 : 0 }} />
-                <div className="w-1/2 max-w-[22px] rounded-t-md bg-[#d9cbb3]" style={{ height: `${(s.exp / max) * 100}%`, minHeight: s.exp ? 3 : 0 }} />
-              </div>
-              <p className="mt-2 truncate text-center text-[10px] capitalize text-[#161513]/45">{monthLabel(s.k)}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 flex gap-5 text-[11px] text-[#161513]/55">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#161513]" /> Chiffre d&apos;affaires
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#d9cbb3]" /> Charges
-          </span>
+      <Card
+        title="Chiffre d'affaires par mois"
+        subtitle={`Commandé hors annulations, en ${cur} · boutique et atelier B2B empilés, charges en pointillé`}
+        action={
+          best && best.rev > 0 ? (
+            <span className="hidden rounded-full bg-[#faf8f5] px-2.5 py-1 text-[11px] text-[#161513]/60 sm:inline">
+              Meilleur mois <b className="capitalize text-[#161513]">{monthLabel(best.k)}</b>
+            </span>
+          ) : null
+        }
+      >
+        <Columns
+          label="Chiffre d'affaires par mois"
+          data={series.map((x) => ({
+            label: monthLabel(x.k),
+            values: { site: disp(x.site), b2b: disp(x.b2b), exp: disp(x.exp) },
+          }))}
+          series={[
+            { key: "b2b", name: "Atelier B2B", color: "#161513" },
+            { key: "site", name: "Boutique en ligne", color: "#c5a059" },
+          ]}
+          line={{ key: "exp", name: "Charges", color: "#a3402a" }}
+          format={compactDisp}
+          height={250}
+        />
+        <div className="mt-3">
+          <Legend3 />
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Par canal">
-          <BarList items={byChannel} format={(n) => fmt(n, "EUR", { compact: true })} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card title="Santé financière" subtitle="Sur la période sélectionnée">
+          <div className="flex items-center gap-5">
+            <Ring value={revenue ? cashed / revenue : 0} color="#2f6b3f">
+              <span className="font-termina text-[17px] leading-none tabular-nums">{revenue ? Math.round((cashed / revenue) * 100) : 0}%</span>
+              <span className="mt-1 text-[9px] uppercase tracking-wider text-[#161513]/45">encaissé</span>
+            </Ring>
+            <Ring value={Math.max(0, margin) / 100} color="#c5a059">
+              <span className="font-termina text-[17px] leading-none tabular-nums">{Math.round(margin)}%</span>
+              <span className="mt-1 text-[9px] uppercase tracking-wider text-[#161513]/45">marge</span>
+            </Ring>
+          </div>
+          <dl className="mt-4 space-y-1.5 text-[12px]">
+            <div className="flex justify-between">
+              <dt className="text-[#161513]/55">Reste à encaisser</dt>
+              <dd className="font-semibold tabular-nums">{fmt(revenue - cashed, "EUR", { compact: true })}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-[#161513]/55">Panier moyen</dt>
+              <dd className="font-semibold tabular-nums">{fmt(aov)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-[#161513]/55">Charges / CA</dt>
+              <dd className="font-semibold tabular-nums">{revenue ? Math.round((spent / revenue) * 100) : 0} %</dd>
+            </div>
+          </dl>
+        </Card>
+        <Card title="Par canal" subtitle="Part du chiffre d'affaires">
+          <SegmentBar
+            items={[
+              {
+                key: "b2b",
+                name: "Atelier B2B",
+                color: "#161513",
+                value: disp(byChannel[1].value),
+              },
+              {
+                key: "site",
+                name: "Boutique en ligne",
+                color: "#c5a059",
+                value: disp(byChannel[0].value),
+              },
+            ]}
+            format={compactDisp}
+          />
+          <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#161513]/45">Charges par poste</p>
+          <div className="mt-2">
+            <BarList items={byCat.slice(0, 4)} format={(n) => fmt(n, "EUR", { compact: true })} empty="Aucune dépense" />
+          </div>
         </Card>
         <Card title="Meilleurs clients">
           <BarList items={topClients} format={(n) => fmt(n, "EUR", { compact: true })} empty="Aucune vente sur la période" />
         </Card>
       </div>
+
+      <Card title="Compte de résultat mensuel" subtitle="Encaissé = commandes payées ou facturées payées · résultat = encaissé − charges" padded={false}>
+        <div className="kx-scroll overflow-x-auto">
+          <table className="w-full min-w-[640px] text-[13px]">
+            <thead>
+              <tr className="border-b border-[#efe9df] bg-[#faf8f5] text-[10px] uppercase tracking-[0.14em] text-[#161513]/45">
+                <th className="px-5 py-2.5 text-left font-semibold">Mois</th>
+                <th className="px-4 py-2.5 text-right font-semibold">Boutique</th>
+                <th className="px-4 py-2.5 text-right font-semibold">B2B</th>
+                <th className="px-4 py-2.5 text-right font-semibold">CA total</th>
+                <th className="px-4 py-2.5 text-right font-semibold">Encaissé</th>
+                <th className="px-4 py-2.5 text-right font-semibold">Charges</th>
+                <th className="px-5 py-2.5 text-right font-semibold">Résultat</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#f1ece3]">
+              {[...series]
+                .reverse()
+                .filter((x) => x.rev || x.exp)
+                .map((x) => {
+                  const res = x.cashed - x.exp;
+                  return (
+                    <tr key={x.k} className="hover:bg-[#faf8f5]">
+                      <td className="px-5 py-2.5 capitalize">{monthLabel(x.k)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#161513]/70">{x.site ? fmt(x.site) : "—"}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#161513]/70">{x.b2b ? fmt(x.b2b) : "—"}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold tabular-nums">{x.rev ? fmt(x.rev) : "—"}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#2f6b3f]">{x.cashed ? fmt(x.cashed) : "—"}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#a3402a]">{x.exp ? fmt(x.exp) : "—"}</td>
+                      <td className={`px-5 py-2.5 text-right font-semibold tabular-nums ${res >= 0 ? "text-[#161513]" : "text-[#a3402a]"}`}>
+                        {x.rev || x.exp ? fmt(res) : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-[#e5dfd5] bg-[#faf8f5] font-semibold">
+                <td className="px-5 py-3">Total</td>
+                <td className="px-4 py-3 text-right tabular-nums">{fmt(series.reduce((t, x) => t + x.site, 0))}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{fmt(series.reduce((t, x) => t + x.b2b, 0))}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{fmt(series.reduce((t, x) => t + x.rev, 0))}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-[#2f6b3f]">{fmt(series.reduce((t, x) => t + x.cashed, 0))}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-[#a3402a]">{fmt(series.reduce((t, x) => t + x.exp, 0))}</td>
+                <td className="px-5 py-3 text-right tabular-nums">{fmt(series.reduce((t, x) => t + x.cashed - x.exp, 0))}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </Card>
     </>
+  );
+}
+
+function Legend3() {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-[#161513]/60">
+      <li className="flex items-center gap-1.5">
+        <span className="h-2.5 w-2.5 rounded-[3px] bg-[#161513]" /> Atelier B2B
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className="h-2.5 w-2.5 rounded-[3px] bg-[#c5a059]" /> Boutique en ligne
+      </li>
+      <li className="flex items-center gap-1.5">
+        <svg width="16" height="8" aria-hidden>
+          <path d="M0 4 H16" stroke="#a3402a" strokeWidth="2" strokeDasharray="4 3" />
+        </svg>
+        Charges
+      </li>
+    </ul>
   );
 }
 
@@ -207,7 +406,7 @@ function Invoices({ data, reload }: { data: Finance; reload: () => void }) {
   const list = data.invoices.filter(
     (i) =>
       (status === "ALL" || i.status === status) &&
-      (!q || [i.number, i.orderRef, i.customerName, i.customerCompany].some((f) => f && f.toLowerCase().includes(q.toLowerCase())))
+      (!q || [i.number, i.orderRef, i.customerName, i.customerCompany].some((f) => f && f.toLowerCase().includes(q.toLowerCase()))),
   );
 
   const issue = async (s: Sale) => {
@@ -221,7 +420,11 @@ function Invoices({ data, reload }: { data: Finance; reload: () => void }) {
   };
   const update = async (i: Invoice, patch: Record<string, unknown>, msg: string) => {
     setBusy(i.id);
-    const r = await send("/api/admin/finance", "POST", { action: "update_invoice", id: i.id, ...patch });
+    const r = await send("/api/admin/finance", "POST", {
+      action: "update_invoice",
+      id: i.id,
+      ...patch,
+    });
     setBusy(null);
     if (r.success) {
       toast(msg);
@@ -232,7 +435,11 @@ function Invoices({ data, reload }: { data: Finance; reload: () => void }) {
   return (
     <>
       {toInvoice.length > 0 && data.ready && (
-        <Card title={`Commandes à facturer · ${toInvoice.length}`} subtitle="Numérotation chronologique continue, TVA calculée depuis les montants TTC" padded={false}>
+        <Card
+          title={`Commandes à facturer · ${toInvoice.length}`}
+          subtitle="Numérotation chronologique continue, TVA calculée depuis les montants TTC"
+          padded={false}
+        >
           <ul className="divide-y divide-[#efe9df]">
             {toInvoice.slice(0, 8).map((s) => (
               <li key={`${s.source}-${s.id}`} className="flex items-center gap-3 px-5 py-3">
@@ -259,9 +466,21 @@ function Invoices({ data, reload }: { data: Finance; reload: () => void }) {
           onChange={setStatus}
           items={[
             { value: "ALL", label: "Toutes", count: data.invoices.length },
-            { value: "ISSUED", label: "À encaisser", count: data.invoices.filter((i) => i.status === "ISSUED").length },
-            { value: "PAID", label: "Payées", count: data.invoices.filter((i) => i.status === "PAID").length },
-            { value: "CANCELLED", label: "Annulées", count: data.invoices.filter((i) => i.status === "CANCELLED").length },
+            {
+              value: "ISSUED",
+              label: "À encaisser",
+              count: data.invoices.filter((i) => i.status === "ISSUED").length,
+            },
+            {
+              value: "PAID",
+              label: "Payées",
+              count: data.invoices.filter((i) => i.status === "PAID").length,
+            },
+            {
+              value: "CANCELLED",
+              label: "Annulées",
+              count: data.invoices.filter((i) => i.status === "CANCELLED").length,
+            },
           ]}
         />
         <div className="flex gap-2">
@@ -270,7 +489,21 @@ function Invoices({ data, reload }: { data: Finance; reload: () => void }) {
             onClick={() =>
               downloadCsv(`kansotex-factures-${new Date().toISOString().slice(0, 10)}.csv`, [
                 ["Numéro", "Date", "Client", "Société", "ICE", "Commande", "HT", "TVA", "TTC", "Devise", "Statut", "Paiement", "Payée le"],
-                ...list.map((i) => [i.number, i.createdAt.slice(0, 10), i.customerName, i.customerCompany, i.customerIce, i.orderRef, i.totalHt, i.tva, i.totalTtc, i.currency, INV_META[i.status]?.label, i.paymentMethod, i.paidAt?.slice(0, 10)]),
+                ...list.map((i) => [
+                  i.number,
+                  i.createdAt.slice(0, 10),
+                  i.customerName,
+                  i.customerCompany,
+                  i.customerIce,
+                  i.orderRef,
+                  i.totalHt,
+                  i.tva,
+                  i.totalTtc,
+                  i.currency,
+                  INV_META[i.status]?.label,
+                  i.paymentMethod,
+                  i.paidAt?.slice(0, 10),
+                ]),
               ])
             }
             disabled={!list.length}
@@ -281,9 +514,14 @@ function Invoices({ data, reload }: { data: Finance; reload: () => void }) {
       </div>
 
       {list.length === 0 ? (
-        <Empty title="Aucune facture">{data.ready ? "Émettez une facture depuis une commande ci-dessus ou depuis l'atelier." : "Activez les tables financières pour émettre des factures."}</Empty>
+        <Empty title="Aucune facture">
+          {data.ready ? "Émettez une facture depuis une commande ci-dessus ou depuis l'atelier." : "Activez les tables financières pour émettre des factures."}
+        </Empty>
       ) : (
-        <Table head={["Facture", "Client", { label: "HT", align: "right" }, { label: "TVA", align: "right" }, { label: "TTC", align: "right" }, "Statut", ""]} minWidth={920}>
+        <Table
+          head={["Facture", "Client", { label: "HT", align: "right" }, { label: "TVA", align: "right" }, { label: "TTC", align: "right" }, "Statut", ""]}
+          minWidth={920}
+        >
           {list.map((i) => (
             <tr key={i.id} className={rowCls}>
               <td className={tdCls}>
@@ -313,7 +551,12 @@ function Invoices({ data, reload }: { data: Finance; reload: () => void }) {
                     </Button>
                   )}
                   {i.status !== "CANCELLED" && (
-                    <button type="button" disabled={busy === i.id} onClick={() => update(i, { status: "CANCELLED" }, `${i.number} annulée`)} className="px-2 text-[11px] text-[#a3402a] underline-offset-4 hover:underline cursor-pointer">
+                    <button
+                      type="button"
+                      disabled={busy === i.id}
+                      onClick={() => update(i, { status: "CANCELLED" }, `${i.number} annulée`)}
+                      className="px-2 text-[11px] text-[#a3402a] underline-offset-4 hover:underline cursor-pointer"
+                    >
                       Annuler
                     </button>
                   )}
@@ -350,12 +593,17 @@ function Payments({ data, reload }: { data: Finance; reload: () => void }) {
       acc[k] = acc[k] || { name: k, value: 0 };
       acc[k].value += inEur(s.total, s.currency);
       return acc;
-    }, {})
+    }, {}),
   ).sort((a, b) => b.value - a.value);
 
   const markPaid = async () => {
     if (!pay) return;
-    const r = await send("/api/admin/finance", "POST", { action: "update_invoice", id: pay.id, status: "PAID", paymentMethod: method });
+    const r = await send("/api/admin/finance", "POST", {
+      action: "update_invoice",
+      id: pay.id,
+      status: "PAID",
+      paymentMethod: method,
+    });
     if (r.success) {
       toast(`Encaissement enregistré — ${pay.number}`);
       setPay(null);
@@ -368,12 +616,17 @@ function Payments({ data, reload }: { data: Finance; reload: () => void }) {
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="À encaisser" value={fmt(sum(due), "EUR", { compact: true })} hint={`${due.length} commande(s)`} tone="gold" />
-        <Stat label="En retard (> 30 j)" value={fmt(sum(late), "EUR", { compact: true })} hint={`${late.length} commande(s)`} tone={late.length ? "red" : undefined} />
+        <Stat
+          label="En retard (> 30 j)"
+          value={fmt(sum(late), "EUR", { compact: true })}
+          hint={`${late.length} commande(s)`}
+          tone={late.length ? "red" : undefined}
+        />
         <Stat label="Encaissé" value={fmt(sum(cashed), "EUR", { compact: true })} hint={`${cashed.length} commande(s)`} tone="green" />
         <Stat label="Factures ouvertes" value={data.invoices.filter((i) => i.status === "ISSUED").length} hint="émises, non réglées" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">
           <Segmented
             options={[
@@ -399,7 +652,9 @@ function Payments({ data, reload }: { data: Finance; reload: () => void }) {
                       </p>
                     </td>
                     <td className={tdCls}>{s.company || s.customer}</td>
-                    <td className={`${tdCls} text-[12px] text-[#161513]/60`}>{PAYMENT_LABEL[s.paymentMethod || ""] || (s.source === "B2B" ? "Facture pro" : "—")}</td>
+                    <td className={`${tdCls} text-[12px] text-[#161513]/60`}>
+                      {PAYMENT_LABEL[s.paymentMethod || ""] || (s.source === "B2B" ? "Facture pro" : "—")}
+                    </td>
                     <td className={`${tdCls} text-right font-semibold tabular-nums`}>{fmt(s.total, s.currency)}</td>
                     <td className={`${tdCls} text-right`}>
                       {view === "due" && inv && inv.status === "ISSUED" && (
@@ -470,7 +725,15 @@ function Expenses({ data, reload }: { data: Finance; reload: () => void }) {
   const toast = useToast();
   const [now] = useState(() => Date.now());
   const today = new Date(now).toISOString().slice(0, 10);
-  const blank = { date: today, category: "FOURNISSEUR", label: "", supplier: "", amount: "", currency: "MAD", note: "" };
+  const blank = {
+    date: today,
+    category: "FOURNISSEUR",
+    label: "",
+    supplier: "",
+    amount: "",
+    currency: "MAD",
+    note: "",
+  };
   const [f, setF] = useState(blank);
   const [open, setOpen] = useState(false);
   const [del, setDel] = useState<Expense | null>(null);
@@ -478,7 +741,10 @@ function Expenses({ data, reload }: { data: Finance; reload: () => void }) {
   const inEur = (a: number, c: string) => convert(a, c) / convert(1, "EUR");
 
   const save = async () => {
-    const r = await send("/api/admin/finance", "POST", { action: "add_expense", ...f });
+    const r = await send("/api/admin/finance", "POST", {
+      action: "add_expense",
+      ...f,
+    });
     if (r.success) {
       toast("Dépense enregistrée");
       setF(blank);
@@ -488,7 +754,10 @@ function Expenses({ data, reload }: { data: Finance; reload: () => void }) {
   };
   const remove = async () => {
     if (!del) return;
-    const r = await send("/api/admin/finance", "POST", { action: "delete_expense", id: del.id });
+    const r = await send("/api/admin/finance", "POST", {
+      action: "delete_expense",
+      id: del.id,
+    });
     if (r.success) {
       toast("Dépense supprimée");
       setDel(null);
@@ -499,15 +768,32 @@ function Expenses({ data, reload }: { data: Finance; reload: () => void }) {
   const list = data.expenses.filter((e) => cat === "ALL" || e.category === cat);
   const month = today.slice(0, 7);
   const byCat = Object.entries(CAT_LABEL)
-    .map(([k, name]) => ({ name, value: data.expenses.filter((e) => e.category === k).reduce((t, e) => t + inEur(e.amount, e.currency), 0) }))
+    .map(([k, name]) => ({
+      name,
+      value: data.expenses.filter((e) => e.category === k).reduce((t, e) => t + inEur(e.amount, e.currency), 0),
+    }))
     .filter((x) => x.value > 0)
     .sort((a, b) => b.value - a.value);
 
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Ce mois-ci" value={fmt(data.expenses.filter((e) => e.date.startsWith(month)).reduce((t, e) => t + inEur(e.amount, e.currency), 0), "EUR", { compact: true })} />
-        <Stat label="12 derniers mois" value={fmt(data.expenses.filter((e) => e.date >= new Date(now - 365 * 864e5).toISOString().slice(0, 10)).reduce((t, e) => t + inEur(e.amount, e.currency), 0), "EUR", { compact: true })} />
+        <Stat
+          label="Ce mois-ci"
+          value={fmt(
+            data.expenses.filter((e) => e.date.startsWith(month)).reduce((t, e) => t + inEur(e.amount, e.currency), 0),
+            "EUR",
+            { compact: true },
+          )}
+        />
+        <Stat
+          label="12 derniers mois"
+          value={fmt(
+            data.expenses.filter((e) => e.date >= new Date(now - 365 * 864e5).toISOString().slice(0, 10)).reduce((t, e) => t + inEur(e.amount, e.currency), 0),
+            "EUR",
+            { compact: true },
+          )}
+        />
         <Stat label="Postes" value={byCat.length} hint="catégories utilisées" />
         <div className="flex items-center justify-center rounded-2xl border border-dashed border-[#c5a059]/60 bg-[#faf6ec] p-4">
           <Button variant="primary" onClick={() => setOpen(true)} disabled={!data.ready}>
@@ -516,16 +802,29 @@ function Expenses({ data, reload }: { data: Finance; reload: () => void }) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">
-          <Chips value={cat} onChange={setCat} items={[{ value: "ALL", label: "Toutes", count: data.expenses.length }, ...Object.entries(CAT_LABEL).map(([value, label]) => ({ value, label, count: data.expenses.filter((e) => e.category === value).length }))]} />
+          <Chips
+            value={cat}
+            onChange={setCat}
+            items={[
+              { value: "ALL", label: "Toutes", count: data.expenses.length },
+              ...Object.entries(CAT_LABEL).map(([value, label]) => ({
+                value,
+                label,
+                count: data.expenses.filter((e) => e.category === value).length,
+              })),
+            ]}
+          />
           {list.length === 0 ? (
             <Empty title="Aucune dépense">Saisissez achats de tissus, façon atelier, campagnes et frais d&apos;envoi pour suivre votre marge réelle.</Empty>
           ) : (
             <Table head={["Date", "Libellé", "Catégorie", { label: "Montant", align: "right" }, ""]} minWidth={640}>
               {list.map((e) => (
                 <tr key={e.id} className={rowCls}>
-                  <td className={`${tdCls} whitespace-nowrap text-[12px] text-[#161513]/60`}>{new Date(`${e.date}T12:00:00`).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}</td>
+                  <td className={`${tdCls} whitespace-nowrap text-[12px] text-[#161513]/60`}>
+                    {new Date(`${e.date}T12:00:00`).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}
+                  </td>
                   <td className={tdCls}>
                     <p className="font-medium">{e.label}</p>
                     <p className="text-[11px] text-[#161513]/45">{[e.supplier, e.note, e.author && `par ${e.author}`].filter(Boolean).join(" · ")}</p>
@@ -534,7 +833,10 @@ function Expenses({ data, reload }: { data: Finance; reload: () => void }) {
                     <Badge>{CAT_LABEL[e.category] || e.category}</Badge>
                   </td>
                   <td className={`${tdCls} text-right font-semibold tabular-nums`}>
-                    {new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(e.amount)} {e.currency}
+                    {new Intl.NumberFormat("fr-FR", {
+                      maximumFractionDigits: 2,
+                    }).format(e.amount)}{" "}
+                    {e.currency}
                   </td>
                   <td className={`${tdCls} text-right`}>
                     <button type="button" onClick={() => setDel(e)} className="text-[11px] text-[#a3402a] hover:underline cursor-pointer">
@@ -570,7 +872,14 @@ function Expenses({ data, reload }: { data: Finance; reload: () => void }) {
             <Input value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Achat lin lavé — 120 m" autoFocus />
           </Field>
           <Field label="Catégorie">
-            <Select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} options={Object.entries(CAT_LABEL).map(([value, label]) => ({ value, label }))} />
+            <Select
+              value={f.category}
+              onChange={(e) => setF({ ...f, category: e.target.value })}
+              options={Object.entries(CAT_LABEL).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+            />
           </Field>
           <Field label="Date">
             <Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
@@ -579,7 +888,14 @@ function Expenses({ data, reload }: { data: Finance; reload: () => void }) {
             <Input type="number" min="0" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
           </Field>
           <Field label="Devise">
-            <Select value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })} options={["MAD", "EUR", "USD"].map((c) => ({ value: c, label: c }))} />
+            <Select
+              value={f.currency}
+              onChange={(e) => setF({ ...f, currency: e.target.value })}
+              options={["MAD", "EUR", "USD"].map((c) => ({
+                value: c,
+                label: c,
+              }))}
+            />
           </Field>
           <Field label="Fournisseur">
             <Input value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} />

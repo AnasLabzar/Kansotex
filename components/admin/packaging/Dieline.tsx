@@ -3,7 +3,7 @@
 import { forwardRef } from "react";
 import type { Design } from "./brand";
 import { BOARDS, STRUCTURES, FOILS } from "./brand";
-import { ArtDefs, FaceArt, Icon, Wordmark, useUid, SANS, type ArtFace } from "./faces";
+import { ArtDefs, FaceArt, Wordmark, useUid, SANS, type ArtFace } from "./faces";
 import { buildDieline, type Dieline as DL, type Pt } from "./geometry";
 
 // =============================================================================
@@ -100,8 +100,8 @@ export const Dieline = forwardRef<SVGSVGElement, { d: Design; name: string; refe
             const a = p.art!;
             return (
               <g key={`l-${p.id}`}>
-                <rect x={a.x + 3 * k} y={a.y + 3 * k} width={(p.label.length * 1.9 + 6) * k} height={6 * k} rx={3 * k} fill="#ffffff" opacity="0.92" />
-                <text x={a.x + 6 * k} y={a.y + 7.3 * k} fontSize={3.4 * k} fontFamily={SANS} fontWeight={600} fill="#161513">
+                <rect x={a.x + a.w / 2 - ((p.label.length * 1.9 + 6) * k) / 2} y={a.y + a.h - 9 * k} width={(p.label.length * 1.9 + 6) * k} height={6 * k} rx={3 * k} fill="#ffffff" opacity="0.92" />
+                <text x={a.x + a.w / 2} y={a.y + a.h - 4.7 * k} textAnchor="middle" fontSize={3.4 * k} fontFamily={SANS} fontWeight={600} fill="#161513">
                   {p.label}
                 </text>
               </g>
@@ -112,8 +112,8 @@ export const Dieline = forwardRef<SVGSVGElement, { d: Design; name: string; refe
         dl.dims.map((m, i) => {
           const vertical = !!m.vertical;
           const off = 9 * k;
-          const a: Pt = vertical ? [m.a[0] + off, m.a[1]] : [m.a[0], m.a[1] - off];
-          const b: Pt = vertical ? [m.b[0] + off, m.b[1]] : [m.b[0], m.b[1] - off];
+          const a: Pt = vertical ? [m.a[0] + off, m.a[1]] : [m.a[0], m.a[1] + off];
+          const b: Pt = vertical ? [m.b[0] + off, m.b[1]] : [m.b[0], m.b[1] + off];
           const cx = (a[0] + b[0]) / 2;
           const cy = (a[1] + b[1]) / 2;
           return (
@@ -144,8 +144,7 @@ export const Dieline = forwardRef<SVGSVGElement, { d: Design; name: string; refe
       <g transform={`translate(${vx + pad * 0.6} ${by}) scale(${k})`}>
         <rect width={(vw - pad * 1.2) / k} height={block / k - 6} fill="#ffffff" stroke="#161513" strokeWidth="0.35" />
         <rect width={48} height={block / k - 6} fill="#161513" />
-        <Wordmark uid={uid} d={{ ...d, foil: "none" }} x={6} y={11} w={36} color="#f8f6f0" />
-        <Icon uid={uid} d={{ ...d, foil: "none" }} cx={24} cy={27} size={9} color="#c5a059" plain />
+        <Wordmark uid={uid} d={{ ...d, foil: "none" }} x={6} y={17} w={36} color="#f8f6f0" />
         <g fontFamily={SANS} fill="#161513">
           <text x={54} y={8} fontSize={4.2} fontWeight={700}>
             {name || "Design sans titre"}

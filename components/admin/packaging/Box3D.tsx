@@ -208,7 +208,8 @@ export function Box3D({ d, open, autoRotate, zoom, view, stage }: Props) {
               {open < 0.03 && d.box.tape !== "none" && (
                 <div style={{ position: "absolute", ...center(X + 2, 48 * s, `translateY(${-Y / 2 - 0.9}px) rotateX(90deg)`), width: X + 2, height: 48 * s }}>
                   <svg viewBox={`0 0 ${L} 48`} preserveAspectRatio="none" style={fill}>
-                    <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} x={0} y={0} w={L} h={48} vertical={false} />
+                    <ArtDefs uid={`${uid}t`} d={d} />
+                    <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={`${uid}t`} x={0} y={0} w={L} h={48} vertical={false} />
                   </svg>
                 </div>
               )}

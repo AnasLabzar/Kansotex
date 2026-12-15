@@ -5,6 +5,7 @@ import { useApi } from "./useApi";
 import { Button, dateTime, Empty, fmt, PageTitle, Segmented, Skeleton } from "./ui";
 import { Badge, Chips, Field, Input, Modal, rowCls, SearchInput, Select, send, SetupNotice, Stat, Table, tdCls, useMoney, useToast, downloadCsv } from "./kit";
 import { ProductThumb, type CatProduct, type CatVariant } from "./CatalogPanel";
+import { StockFlows, StockInsights } from "./StockInsights";
 
 type Movement = {
   id: string;
@@ -20,7 +21,12 @@ type Movement = {
   author: string | null;
   createdAt: string;
 };
-type StockData = { products: CatProduct[]; movements: Movement[]; movementsReady: boolean; thresholds: { m: number; u: number } };
+type StockData = {
+  products: CatProduct[];
+  movements: Movement[];
+  movementsReady: boolean;
+  thresholds: { m: number; u: number };
+};
 
 export const MOVE_META: Record<string, { label: string; tone: "green" | "red" | "blue" | "gold" | "neutral" }> = {
   RECEIPT: { label: "Réception", tone: "green" },
@@ -43,7 +49,12 @@ export function StockPanel() {
   const rows: Row[] = useMemo(() => {
     if (!data) return [];
     return data.products.flatMap((p) =>
-      p.variants.map((v) => ({ p, v, out: v.stockLevel <= 0, low: v.stockLevel < (p.unit === "m" ? data.thresholds.m : data.thresholds.u) }))
+      p.variants.map((v) => ({
+        p,
+        v,
+        out: v.stockLevel <= 0,
+        low: v.stockLevel < (p.unit === "m" ? data.thresholds.m : data.thresholds.u),
+      })),
     );
   }, [data]);
 
@@ -97,16 +108,33 @@ export function StockPanel() {
 
       {data && view === "stock" && (
         <>
+          <StockInsights rows={rows} movements={data.movements} onRestock={(row) => setMove({ row, type: "RECEIPT" })} />
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <Chips
               value={filter}
               onChange={setFilter}
               items={[
                 { value: "ALL", label: "Tout", count: rows.length },
-                { value: "LOW", label: "Stock faible", count: rows.filter((r) => r.low).length },
-                { value: "OUT", label: "Rupture", count: rows.filter((r) => r.out).length },
-                { value: "m", label: "Tissus (m)", count: rows.filter((r) => r.p.unit === "m").length },
-                { value: "u", label: "Linge (u.)", count: rows.filter((r) => r.p.unit === "u").length },
+                {
+                  value: "LOW",
+                  label: "Stock faible",
+                  count: rows.filter((r) => r.low).length,
+                },
+                {
+                  value: "OUT",
+                  label: "Rupture",
+                  count: rows.filter((r) => r.out).length,
+                },
+                {
+                  value: "m",
+                  label: "Tissus (m)",
+                  count: rows.filter((r) => r.p.unit === "m").length,
+                },
+                {
+                  value: "u",
+                  label: "Linge (u.)",
+                  count: rows.filter((r) => r.p.unit === "u").length,
+                },
               ]}
             />
             <SearchInput value={q} onChange={setQ} placeholder="Produit, SKU, bain…" />
@@ -114,85 +142,154 @@ export function StockPanel() {
           {shown.length === 0 ? (
             <Empty title="Rien à afficher" />
           ) : (
-            <Table head={["Article", "SKU", "Bains / lots", { label: "Niveau", align: "right" }, { label: "", align: "right" }]} minWidth={880}>
-              {shown.map((r) => {
-                const threshold = r.p.unit === "m" ? data.thresholds.m : data.thresholds.u;
-                const pct = Math.min(100, (r.v.stockLevel / Math.max(threshold * 3, 1)) * 100);
-                return (
-                  <tr key={r.v.id} className={rowCls}>
-                    <td className={tdCls}>
+            <>
+              <ul className="divide-y divide-[#efe9df] overflow-hidden rounded-2xl border border-[#e5dfd5] bg-white md:hidden">
+                {shown.map((r) => {
+                  const threshold = r.p.unit === "m" ? data.thresholds.m : data.thresholds.u;
+                  const pct = Math.min(100, (r.v.stockLevel / Math.max(threshold * 3, 1)) * 100);
+                  return (
+                    <li key={r.v.id} className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <ProductThumb src={r.p.image} alt={r.p.nameFr} size={40} />
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold">{r.p.nameFr}</p>
-                          <p className="flex items-center gap-1.5 truncate text-[11px] text-[#161513]/50">
-                            {r.v.colorHex && <span className="h-2.5 w-2.5 rounded-full ring-1 ring-black/10" style={{ background: r.v.colorHex }} />}
-                            {[r.v.colorNameFr, r.v.size].filter(Boolean).join(" · ") || "Standard"}
-                          </p>
+                        <ProductThumb src={r.p.image} alt={r.p.nameFr} size={38} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-semibold">{r.p.nameFr}</p>
+                          <p className="truncate text-[11px] text-[#161513]/50">{[r.v.colorNameFr, r.v.size].filter(Boolean).join(" · ") || r.v.sku}</p>
                         </div>
-                      </div>
-                    </td>
-                    <td className={`${tdCls} whitespace-nowrap font-mono text-[11px] text-[#161513]/60`}>{r.v.sku}</td>
-                    <td className={tdCls}>
-                      <div className="flex max-w-[220px] flex-wrap gap-1 whitespace-nowrap">
-                        {r.v.lots.length === 0 && <span className="text-[11px] text-[#161513]/35">—</span>}
-                        {r.v.lots.map((l) => (
-                          <span
-                            key={l.id}
-                            title={`${l.lotNumber} · ${fmt(l.stockLength)} m${l.isExhausted ? " · épuisé" : ""}`}
-                            className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] ${l.isExhausted ? "border-[#e5dfd5] text-[#161513]/30 line-through" : "border-[#c5a059]/40 bg-[#faf6ec] text-[#7a5a1c]"}`}
-                          >
-                            {l.lotNumber}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className={`${tdCls} w-[220px]`}>
-                      <div className="flex items-center justify-end gap-3">
-                        <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-[#efe9df] sm:block">
-                          <div className={`h-full rounded-full ${r.out ? "bg-[#b4442a]" : r.low ? "bg-[#c5a059]" : "bg-[#161513]"}`} style={{ width: `${Math.max(3, pct)}%` }} />
-                        </div>
-                        <span className={`min-w-[70px] text-right font-semibold tabular-nums ${r.out ? "text-[#a3402a]" : r.low ? "text-[#9a7633]" : ""}`}>
-                          {fmt(r.v.stockLevel, r.v.stockLevel % 1 ? 1 : 0)} <span className="text-[10px] font-normal text-[#161513]/40">{r.p.unit === "m" ? "m" : "u."}</span>
+                        <span className={`shrink-0 text-right font-semibold tabular-nums ${r.out ? "text-[#a3402a]" : r.low ? "text-[#9a7633]" : ""}`}>
+                          {fmt(r.v.stockLevel, r.v.stockLevel % 1 ? 1 : 0)}{" "}
+                          <span className="text-[10px] font-normal text-[#161513]/40">{r.p.unit === "m" ? "m" : "u."}</span>
                         </span>
                       </div>
-                    </td>
-                    <td className={`${tdCls} text-right`}>
-                      <div className="flex justify-end gap-1.5">
-                        <button type="button" onClick={() => setMove({ row: r, type: "RECEIPT" })} className="rounded-full border border-[#e5dfd5] px-2.5 py-1 text-[11px] font-semibold hover:border-[#161513]/40 cursor-pointer">
-                          + Entrée
-                        </button>
-                        <button type="button" onClick={() => setMove({ row: r, type: "SALE" })} className="rounded-full border border-[#e5dfd5] px-2.5 py-1 text-[11px] font-semibold hover:border-[#161513]/40 cursor-pointer">
-                          − Sortie
-                        </button>
-                        <button type="button" onClick={() => setMove({ row: r, type: "ADJUSTMENT" })} className="rounded-full border border-[#e5dfd5] px-2.5 py-1 text-[11px] font-semibold hover:border-[#161513]/40 cursor-pointer">
-                          Inventaire
-                        </button>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#efe9df]">
+                        <div
+                          className={`h-full rounded-full ${r.out ? "bg-[#b4442a]" : r.low ? "bg-[#c5a059]" : "bg-[#161513]"}`}
+                          style={{ width: `${Math.max(3, pct)}%` }}
+                        />
                       </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </Table>
+                      <div className="mt-2.5 flex gap-1.5">
+                        {(["RECEIPT", "SALE", "ADJUSTMENT"] as const).map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setMove({ row: r, type: t })}
+                            className="flex-1 rounded-full border border-[#e5dfd5] py-1.5 text-[11px] font-semibold active:bg-[#faf8f5] cursor-pointer"
+                          >
+                            {t === "RECEIPT" ? "+ Entrée" : t === "SALE" ? "− Sortie" : "Inventaire"}
+                          </button>
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden md:block">
+                <Table head={["Article", "SKU", "Bains / lots", { label: "Niveau", align: "right" }, { label: "", align: "right" }]} minWidth={880}>
+                  {shown.map((r) => {
+                    const threshold = r.p.unit === "m" ? data.thresholds.m : data.thresholds.u;
+                    const pct = Math.min(100, (r.v.stockLevel / Math.max(threshold * 3, 1)) * 100);
+                    return (
+                      <tr key={r.v.id} className={rowCls}>
+                        <td className={tdCls}>
+                          <div className="flex items-center gap-3">
+                            <ProductThumb src={r.p.image} alt={r.p.nameFr} size={40} />
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold">{r.p.nameFr}</p>
+                              <p className="flex items-center gap-1.5 truncate text-[11px] text-[#161513]/50">
+                                {r.v.colorHex && <span className="h-2.5 w-2.5 rounded-full ring-1 ring-black/10" style={{ background: r.v.colorHex }} />}
+                                {[r.v.colorNameFr, r.v.size].filter(Boolean).join(" · ") || "Standard"}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className={`${tdCls} whitespace-nowrap font-mono text-[11px] text-[#161513]/60`}>{r.v.sku}</td>
+                        <td className={tdCls}>
+                          <div className="flex max-w-[220px] flex-wrap gap-1 whitespace-nowrap">
+                            {r.v.lots.length === 0 && <span className="text-[11px] text-[#161513]/35">—</span>}
+                            {r.v.lots.map((l) => (
+                              <span
+                                key={l.id}
+                                title={`${l.lotNumber} · ${fmt(l.stockLength)} m${l.isExhausted ? " · épuisé" : ""}`}
+                                className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] ${l.isExhausted ? "border-[#e5dfd5] text-[#161513]/30 line-through" : "border-[#c5a059]/40 bg-[#faf6ec] text-[#7a5a1c]"}`}
+                              >
+                                {l.lotNumber}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className={`${tdCls} w-[220px]`}>
+                          <div className="flex items-center justify-end gap-3">
+                            <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-[#efe9df] sm:block">
+                              <div
+                                className={`h-full rounded-full ${r.out ? "bg-[#b4442a]" : r.low ? "bg-[#c5a059]" : "bg-[#161513]"}`}
+                                style={{ width: `${Math.max(3, pct)}%` }}
+                              />
+                            </div>
+                            <span className={`min-w-[70px] text-right font-semibold tabular-nums ${r.out ? "text-[#a3402a]" : r.low ? "text-[#9a7633]" : ""}`}>
+                              {fmt(r.v.stockLevel, r.v.stockLevel % 1 ? 1 : 0)}{" "}
+                              <span className="text-[10px] font-normal text-[#161513]/40">{r.p.unit === "m" ? "m" : "u."}</span>
+                            </span>
+                          </div>
+                        </td>
+                        <td className={`${tdCls} text-right`}>
+                          <div className="flex justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setMove({ row: r, type: "RECEIPT" })}
+                              className="rounded-full border border-[#e5dfd5] px-2.5 py-1 text-[11px] font-semibold hover:border-[#161513]/40 cursor-pointer"
+                            >
+                              + Entrée
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMove({ row: r, type: "SALE" })}
+                              className="rounded-full border border-[#e5dfd5] px-2.5 py-1 text-[11px] font-semibold hover:border-[#161513]/40 cursor-pointer"
+                            >
+                              − Sortie
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMove({ row: r, type: "ADJUSTMENT" })}
+                              className="rounded-full border border-[#e5dfd5] px-2.5 py-1 text-[11px] font-semibold hover:border-[#161513]/40 cursor-pointer"
+                            >
+                              Inventaire
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </Table>
+              </div>
+            </>
           )}
         </>
       )}
 
       {data && view === "moves" && (
         <>
+          {data.movements.length > 0 && <StockFlows rows={rows} movements={data.movements} />}
           <div className="flex justify-end">
             <Button
               onClick={() =>
-                downloadCsv(
-                  `kansotex-mouvements-stock-${new Date().toISOString().slice(0, 10)}.csv`,
-                  [
-                    ["Date", "Type", "Produit", "SKU", "Quantité", "Solde", "Lot", "Emplacement", "Référence", "Note", "Auteur"],
-                    ...data.movements.map((m) => {
-                      const r = byVariant.get(m.variantId);
-                      return [m.createdAt, MOVE_META[m.type]?.label || m.type, r?.p.nameFr, r?.v.sku, m.quantity, m.balanceAfter, m.lotNumber, m.location, m.reference, m.note, m.author];
-                    }),
-                  ]
-                )
+                downloadCsv(`kansotex-mouvements-stock-${new Date().toISOString().slice(0, 10)}.csv`, [
+                  ["Date", "Type", "Produit", "SKU", "Quantité", "Solde", "Lot", "Emplacement", "Référence", "Note", "Auteur"],
+                  ...data.movements.map((m) => {
+                    const r = byVariant.get(m.variantId);
+                    return [
+                      m.createdAt,
+                      MOVE_META[m.type]?.label || m.type,
+                      r?.p.nameFr,
+                      r?.v.sku,
+                      m.quantity,
+                      m.balanceAfter,
+                      m.lotNumber,
+                      m.location,
+                      m.reference,
+                      m.note,
+                      m.author,
+                    ];
+                  }),
+                ])
               }
               disabled={!data.movements.length}
             >
@@ -200,9 +297,14 @@ export function StockPanel() {
             </Button>
           </div>
           {data.movements.length === 0 ? (
-            <Empty title="Aucun mouvement enregistré">Chaque réception, sortie ou inventaire apparaîtra ici avec son auteur, pour une traçabilité complète des bains.</Empty>
+            <Empty title="Aucun mouvement enregistré">
+              Chaque réception, sortie ou inventaire apparaîtra ici avec son auteur, pour une traçabilité complète des bains.
+            </Empty>
           ) : (
-            <Table head={["Date", "Type", "Article", "Lot / emplacement", { label: "Quantité", align: "right" }, { label: "Solde", align: "right" }, "Par"]} minWidth={900}>
+            <Table
+              head={["Date", "Type", "Article", "Lot / emplacement", { label: "Quantité", align: "right" }, { label: "Solde", align: "right" }, "Par"]}
+              minWidth={900}
+            >
               {data.movements.map((m) => {
                 const r = byVariant.get(m.variantId);
                 const meta = MOVE_META[m.type] || MOVE_META.ADJUSTMENT;
@@ -270,7 +372,8 @@ function MoveModal({ state, rows, onClose, onDone }: { state: { row?: Row; type:
   const unit = row?.p.unit === "m" ? "m" : "u.";
   const isCount = type === "ADJUSTMENT";
   const n = parseFloat(qty.replace(",", "."));
-  const after = row && Number.isFinite(n) ? (isCount ? n : type === "SALE" || type === "LOSS" ? row.v.stockLevel - Math.abs(n) : row.v.stockLevel + Math.abs(n)) : null;
+  const after =
+    row && Number.isFinite(n) ? (isCount ? n : type === "SALE" || type === "LOSS" ? row.v.stockLevel - Math.abs(n) : row.v.stockLevel + Math.abs(n)) : null;
 
   const submit = async () => {
     setBusy(true);
@@ -298,7 +401,9 @@ function MoveModal({ state, rows, onClose, onDone }: { state: { row?: Row; type:
       open={!!state}
       onClose={onClose}
       eyebrow="Mouvement de stock"
-      title={type === "RECEIPT" ? "Réceptionner du stock" : type === "ADJUSTMENT" ? "Inventaire physique" : type === "RETURN" ? "Retour en stock" : "Sortie de stock"}
+      title={
+        type === "RECEIPT" ? "Réceptionner du stock" : type === "ADJUSTMENT" ? "Inventaire physique" : type === "RETURN" ? "Retour en stock" : "Sortie de stock"
+      }
       footer={
         <>
           <Button onClick={onClose}>Annuler</Button>
@@ -313,7 +418,10 @@ function MoveModal({ state, rows, onClose, onDone }: { state: { row?: Row; type:
           <Select
             value={variantId}
             onChange={(e) => setVariantId(e.target.value)}
-            options={rows.map((r) => ({ value: r.v.id, label: `${r.p.nameFr} — ${[r.v.colorNameFr, r.v.size].filter(Boolean).join(" · ") || r.v.sku} (${fmt(r.v.stockLevel)} ${r.p.unit === "m" ? "m" : "u."})` }))}
+            options={rows.map((r) => ({
+              value: r.v.id,
+              label: `${r.p.nameFr} — ${[r.v.colorNameFr, r.v.size].filter(Boolean).join(" · ") || r.v.sku} (${fmt(r.v.stockLevel)} ${r.p.unit === "m" ? "m" : "u."})`,
+            }))}
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
@@ -321,7 +429,10 @@ function MoveModal({ state, rows, onClose, onDone }: { state: { row?: Row; type:
             <Select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              options={Object.entries(MOVE_META).map(([value, m]) => ({ value, label: m.label }))}
+              options={Object.entries(MOVE_META).map(([value, m]) => ({
+                value,
+                label: m.label,
+              }))}
             />
           </Field>
           <Field label={isCount ? `Stock compté (${unit})` : `Quantité (${unit})`}>
@@ -349,7 +460,10 @@ function MoveModal({ state, rows, onClose, onDone }: { state: { row?: Row; type:
         {row && after !== null && (
           <div className="flex items-center justify-between rounded-xl bg-[#faf8f5] px-4 py-3 text-[13px]">
             <span className="text-[#161513]/55">
-              {fmt(row.v.stockLevel, 1)} {unit} → <b className={after < 0 ? "text-[#a3402a]" : "text-[#161513]"}>{fmt(Math.max(0, after), 1)} {unit}</b>
+              {fmt(row.v.stockLevel, 1)} {unit} →{" "}
+              <b className={after < 0 ? "text-[#a3402a]" : "text-[#161513]"}>
+                {fmt(Math.max(0, after), 1)} {unit}
+              </b>
             </span>
             {after < 0 && <Badge tone="red">Stock insuffisant</Badge>}
           </div>

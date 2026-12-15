@@ -50,7 +50,7 @@ export function RscTop({ d }: { d: Design }) {
       <rect width={L} height={W} fill={d.colors.outside} />
       {d.kraft && <rect width={L} height={W} filter={`url(#${uid}-kraft)`} opacity="0.55" />}
       <line x1="0" y1={W / 2} x2={L} y2={W / 2} stroke="rgba(0,0,0,0.25)" strokeWidth="1.2" />
-      {d.box.tape !== "none" && <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} x={0} y={W / 2 - 24} w={L} h={48} vertical={false} />}
+      {d.box.tape !== "none" && <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={uid} x={0} y={W / 2 - 24} w={L} h={48} vertical={false} />}
     </svg>
   );
 }

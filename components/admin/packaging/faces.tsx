@@ -176,7 +176,8 @@ export function QR({ x, y, size, text, color, bg }: { x: number; y: number; size
 }
 
 /** Small line pictograms (recycling, made in Morocco, care, fragile). */
-export function Picto({ kind, x, y, s, color }: { kind: "recycle" | "madeIn" | "wash" | "iron" | "noBleach" | "noDryer" | "fragile" | "up"; x: number; y: number; s: number; color: string }) {
+export type PictoKind = "recycle" | "madeIn" | "wash" | "iron" | "noBleach" | "noDryer" | "fragile" | "up" | "dry";
+export function Picto({ kind, x, y, s, color }: { kind: PictoKind; x: number; y: number; s: number; color: string }) {
   const k = s / 10;
   const sw = 0.9;
   return (
@@ -218,97 +219,156 @@ export function Picto({ kind, x, y, s, color }: { kind: "recycle" | "madeIn" | "
       )}
       {kind === "fragile" && <path d="M3 1h4l-.4 3.2A1.6 1.6 0 0 1 5 5.6 1.6 1.6 0 0 1 3.4 4.2ZM5 5.6V9M3.4 9h3.2" />}
       {kind === "up" && <path d="M3 9V4M7 9V4M1.8 5.2 3 3.6l1.2 1.6M5.8 5.2 7 3.6l1.2 1.6M1 9.4h8" />}
+      {kind === "dry" && <path d="M1.2 5.2a3.8 3.8 0 0 1 7.6 0ZM5 5.2v3.2a.9.9 0 0 1-1.8 0M2.6 1.2l.5 1M5 .6v1M7.4 1.2l-.5 1" />}
     </g>
   );
 }
 
-/** Packing tape strip (kraft, clear or printed KANSOTEX), drawn along a rectangle. */
-export function Tape({ kind, x, y, w, h, vertical }: { kind: "kraft" | "clear" | "branded"; x: number; y: number; w: number; h: number; vertical: boolean }) {
-  const bg = kind === "kraft" ? "#b98a55" : kind === "clear" ? "rgba(255,255,255,0.28)" : "#161513";
+export type TapeStyle = "black" | "white" | "kraft";
+export const TAPE_STYLES: Record<TapeStyle, { label: string; bg: string; logo: string; edge: string }> = {
+  black: { label: "Noir · logo blanc", bg: "#161513", logo: "#f8f6f0", edge: "rgba(255,255,255,0.08)" },
+  white: { label: "Blanc · logo noir", bg: "#f7f5f0", logo: "#161513", edge: "rgba(0,0,0,0.1)" },
+  kraft: { label: "Kraft · logo noir", bg: "#b8874f", logo: "#1d1712", edge: "rgba(0,0,0,0.12)" },
+};
+
+/**
+ * Packing tape (48 mm). Plain kraft / clear, or printed with the real
+ * KANSOTEX wordmark repeated along its length.
+ */
+export function Tape({ kind, style = "black", uid, x, y, w, h, vertical }: { kind: "kraft" | "clear" | "branded"; style?: TapeStyle; uid: string; x: number; y: number; w: number; h: number; vertical: boolean }) {
   const len = vertical ? h : w;
   const thick = vertical ? w : h;
-  const n = Math.max(1, Math.floor(len / 70));
+  if (kind !== "branded") {
+    const bg = kind === "kraft" ? "#b98a55" : "rgba(255,255,255,0.3)";
+    return (
+      <g>
+        <rect x={x} y={y} width={w} height={h} fill={bg} />
+        <rect x={x} y={y} width={w} height={h} fill="none" stroke={kind === "clear" ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.08)"} strokeWidth="0.5" />
+      </g>
+    );
+  }
+  const st = TAPE_STYLES[style] || TAPE_STYLES.black;
+  const lw = thick * 0.58 * WORDMARK_RATIO; // logo length along the tape (≈58 % of the tape width tall)
+  const lh = lw / WORDMARK_RATIO;
+  const pitch = lw * 1.45;
+  const n = Math.max(1, Math.floor(len / pitch));
+  const offset = (len - n * pitch) / 2 + (pitch - lw) / 2;
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} fill={bg} />
-      {kind === "clear" && <rect x={x} y={y} width={w} height={h} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="0.4" />}
-      {kind === "branded" &&
-        Array.from({ length: n }).map((_, i) => {
-          const c = ((i + 0.5) * len) / n;
-          return (
-            <text
-              key={i}
-              x={vertical ? x + thick / 2 : x + c}
-              y={vertical ? y + c : y + thick / 2}
-              transform={vertical ? `rotate(90 ${x + thick / 2} ${y + c})` : undefined}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize={thick * 0.32}
-              letterSpacing={thick * 0.08}
-              fontFamily="var(--font-termina), Termina, Arial, sans-serif"
-              fill="#c5a059"
-            >
-              KANSOTEX
-            </text>
-          );
-        })}
+      <rect x={x} y={y} width={w} height={h} fill={st.bg} />
+      {Array.from({ length: n }).map((_, i) => {
+        const along = offset + i * pitch;
+        if (!vertical) return <rect key={i} x={x + along} y={y + (thick - lh) / 2} width={lw} height={lh} fill={st.logo} mask={`url(#${uid}-wm)`} />;
+        // vertical strip: logo rotated to read along the tape
+        const cx = x + thick / 2;
+        const cy = y + along + lw / 2;
+        return (
+          <g key={i} transform={`rotate(90 ${cx} ${cy})`}>
+            <rect x={cx - lw / 2} y={cy - lh / 2} width={lw} height={lh} fill={st.logo} mask={`url(#${uid}-wm)`} />
+          </g>
+        );
+      })}
+      <rect x={x} y={y} width={w} height={h} fill="none" stroke={st.edge} strokeWidth="0.6" />
     </g>
   );
 }
 
-function FoilLine({ uid, d, x1, x2, y, color }: { uid: string; d: Design; x1: number; x2: number; y: number; color: string }) {
-  const fill = d.foil !== "none" && d.foil !== "blind" ? `url(#${uid}-foil)` : color;
-  return <rect x={x1} y={y} width={x2 - x1} height={0.5} fill={fill} />;
+
+function PictoRow({ kinds, x, y, s, color, anchor = "start" }: { kinds: PictoKind[]; x: number; y: number; s: number; color: string; anchor?: "start" | "end" }) {
+  const gap = s * 0.35;
+  const total = kinds.length * s + (kinds.length - 1) * gap;
+  const x0 = anchor === "end" ? x - total : x;
+  return (
+    <g>
+      {kinds.map((k, i) => (
+        <Picto key={k} kind={k} x={x0 + i * (s + gap)} y={y} s={s} color={color} />
+      ))}
+    </g>
+  );
+}
+
+/** Printed fill-in zone that replaces handwritten marker notes on cartons. */
+function IdZone({ x, y, w, h, color, bg }: { x: number; y: number; w: number; h: number; color: string; bg: string }) {
+  const fs = Math.min(h * 0.085, 7.5);
+  const head = fs * 2.1;
+  const rowH = (h - head) / 3;
+  const label = (t: string, xx: number, yy: number) => (
+    <text x={xx} y={yy} fontSize={fs} fontFamily={SANS} fontWeight={600} letterSpacing={fs * 0.12} fill={color}>
+      {t}
+    </text>
+  );
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} fill="none" stroke={color} strokeWidth={0.9} />
+      <rect x={x} y={y} width={w} height={head} fill={color} />
+      <text x={x + fs} y={y + head * 0.66} fontSize={fs * 0.95} fontFamily={SANS} fontWeight={700} letterSpacing={fs * 0.22} fill={bg}>
+        IDENTIFICATION DU COLIS
+      </text>
+      {[1, 2].map((i) => (
+        <line key={i} x1={x} x2={x + w} y1={y + head + rowH * i} y2={y + head + rowH * i} stroke={color} strokeWidth={0.5} />
+      ))}
+      <line x1={x + w * 0.5} x2={x + w * 0.5} y1={y + head + rowH} y2={y + head + rowH * 3} stroke={color} strokeWidth={0.5} />
+      {label("CONTENU", x + fs, y + head + fs * 1.5)}
+      {label("TAILLE", x + fs, y + head + rowH + fs * 1.5)}
+      {label("QUANTITÉ", x + w * 0.5 + fs, y + head + rowH + fs * 1.5)}
+      {label("CLIENT / PROJET", x + fs, y + head + rowH * 2 + fs * 1.5)}
+      {label("COLIS", x + w * 0.5 + fs, y + head + rowH * 2 + fs * 1.5)}
+      <text x={x + w - fs} y={y + head + rowH * 3 - fs * 0.9} textAnchor="end" fontSize={fs * 1.6} fontFamily={SANS} fontWeight={300} fill={color}>
+        /
+      </text>
+    </g>
+  );
 }
 
 /**
  * Draws one face upright in a w×h millimetre box. Wrap in an <svg> that
  * includes <ArtDefs uid d/> (or use <FaceSvg/>).
+ *
+ * Brand rule: the "K" icon never sits on top of / next to the KANSOTEX
+ * wordmark. The wordmark leads the main faces; the icon lives alone on the
+ * secondary faces (sides, inside of the lid, seals).
  */
 export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; w: number; h: number; d: Design; uid: string; print?: boolean }) {
   const c = d.colors;
   const t = d.texts;
   const m = Math.min(w, h);
+  const M = Math.max(10, Math.min(40, m * 0.09)); // safe margin
+  const iconOnly = d.logo === "icon";
+  const iconAlone = d.logo !== "wordmark"; // icon shown on its own faces
+  const wallsPatterned = d.patternOn.walls;
+  const isRsc = d.kind === "box" && d.box.structure === "rsc";
 
+  // --- inside -----------------------------------------------------------------
   if (face === "inside" || face === "insideWall" || face === "insideBottom") {
     const show = d.box.printInside;
     const insideBg = show ? c.inside : d.kraft ? "#b88e60" : "#efe9de";
     const dd = show ? d : { ...d, colors: { ...c, inside: insideBg } };
+    const fs = Math.min(m * 0.05, w * 0.03);
     return (
       <g>
         <Surface uid={uid} d={dd} w={w} h={h} inside patterned={show && d.patternOn.inside} />
         {face === "inside" && show && (
           <g>
-            <Icon uid={uid} d={d} cx={w / 2} cy={h * 0.3} size={m * 0.16} color={c.insideInk} plain />
-            {wrap(t.inside, w * 0.7, m * 0.055).map((line, i, arr) => (
-              <text
-                key={i}
-                x={w / 2}
-                y={h * 0.56 + (i - (arr.length - 1) / 2) * m * 0.075}
-                textAnchor="middle"
-                fontSize={m * 0.055}
-                fontFamily={SANS}
-                fontStyle="italic"
-                fontWeight={300}
-                fill={c.insideInk}
-              >
+            {iconAlone && <Icon uid={uid} d={d} cx={w / 2} cy={h * 0.3} size={m * 0.14} color={c.insideInk} plain />}
+            {wrap(t.inside, w * 0.62, fs).map((line, i, arr) => (
+              <text key={i} x={w / 2} y={h * 0.56 + (i - (arr.length - 1) / 2) * fs * 1.45} textAnchor="middle" fontSize={fs} fontFamily={SANS} fontStyle="italic" fontWeight={300} fill={c.insideInk}>
                 {line}
               </text>
             ))}
-            <text x={w / 2} y={h * 0.84} textAnchor="middle" fontSize={m * 0.03} letterSpacing={m * 0.012} fontFamily={SANS} fontWeight={600} fill={c.insideInk} opacity="0.75">
-              MAISON KANSOTEX · MARRAKECH
-            </text>
           </g>
         )}
       </g>
     );
   }
 
-  const wallsPatterned = d.patternOn.walls;
-  const isRsc = d.kind === "box" && d.box.structure === "rsc";
-  const tape = !print && isRsc && d.box.tape !== "none" && (face === "front" || face === "back") ? (
-    <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} x={w / 2 - 24} y={0} w={48} h={Math.min(70, h * 0.35)} vertical />
-  ) : null;
+  // The closing tape runs along the length of the carton (on the seam of the
+  // long flaps) and drops down the two short ends: left & right faces.
+  const tapeDrop = Math.min(80, h * 0.32);
+  const tape =
+    !print && isRsc && d.box.tape !== "none" && (face === "left" || face === "right") ? (
+      <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={uid} x={w / 2 - 24} y={0} w={48} h={tapeDrop} vertical />
+    ) : null;
+
   if (face === "flap") return <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />;
   if (d.kind === "box" && d.estimate.printing === "none" && face !== "bottom") {
     return (
@@ -319,31 +379,89 @@ export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; 
     );
   }
 
-  if (face === "lid") {
-    const showIcon = d.logo !== "wordmark";
-    const showWord = d.logo !== "icon";
-    const ls = d.logoScale;
-    const wmW = Math.min(w * 0.46, h * 1.6) * ls;
+  const handling: PictoKind[] = d.icons.fragile ? ["up", "dry", "fragile"] : [];
+  const eco: PictoKind[] = [...(d.icons.recycle ? (["recycle"] as PictoKind[]) : []), ...(d.icons.madeIn ? (["madeIn"] as PictoKind[]) : [])];
+
+  // --- shipping cartons (RSC): long sides ----------------------------------------
+  if (isRsc && (face === "front" || face === "back")) {
+    const wmW = Math.min(w * 0.36, h * 1.25) * d.logoScale;
     const wmH = wmW / WORDMARK_RATIO;
-    const iconS = m * 0.2 * ls;
-    const block = (showIcon ? iconS + m * 0.06 : 0) + (showWord ? wmH : 0);
-    const top = h / 2 - block / 2 - m * 0.02;
-    const iconCy = top + iconS / 2;
-    const wmY = top + (showIcon ? iconS + m * 0.06 : 0);
-    const inset = m * 0.055;
+    const tagFs = Math.max(4, wmH * 0.3);
+    const ps = Math.min(h * 0.12, 30);
+    const idW = Math.min(w * 0.4, 240);
+    const idH = Math.min(h * 0.42, 120);
+    const showId = d.icons.idZone && face === "front";
+    const qrS = Math.min(h * 0.24, 48);
+    return (
+      <g>
+        <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
+        {iconOnly ? (
+          <Icon uid={uid} d={d} cx={M + wmH * 1.2} cy={M + wmH * 1.2} size={wmH * 2.4} color={c.ink} />
+        ) : (
+          <Wordmark uid={uid} d={d} x={M} y={M} w={wmW} color={c.ink} />
+        )}
+        {t.front && (
+          <text x={M} y={M + (iconOnly ? wmH * 2.4 : wmH) + tagFs * 2.2} fontSize={tagFs} letterSpacing={tagFs * 0.28} fontFamily={SANS} fontWeight={500} fill={c.ink}>
+            {t.front.toUpperCase()}
+          </text>
+        )}
+        {handling.length > 0 && <PictoRow color={c.ink} kinds={handling} x={w - M} y={M} s={ps} anchor="end" />}
+        {showId && <IdZone x={w - M - idW} y={h - M - idH} w={idW} h={idH} color={c.ink} bg={c.outside} />}
+        {face === "back" && d.icons.qr && (
+          <g>
+            <QR x={w - M - qrS} y={h - M - qrS} size={qrS} text={d.qrUrl} color={d.kraft ? c.ink : "#161513"} bg={d.kraft ? c.outside : "#ffffff"} />
+            <text x={w - M - qrS - 4} y={h - M - 2} textAnchor="end" fontSize={Math.max(3.5, qrS * 0.1)} fontFamily={SANS} fill={c.ink}>
+              Scannez pour le suivi
+            </text>
+          </g>
+        )}
+        <g>
+          <PictoRow color={c.ink} kinds={eco} x={M} y={h - M - Math.min(ps * 0.8, 20)} s={Math.min(ps * 0.8, 20)} />
+          <text x={M + (eco.length ? eco.length * Math.min(ps * 0.8, 20) * 1.35 + 2 : 0)} y={h - M - 2} fontSize={Math.max(4, ps * 0.32)} letterSpacing={ps * 0.04} fontFamily={SANS} fill={c.ink}>
+            WWW.KANSOTEX.COM
+          </text>
+        </g>
+        {tape}
+      </g>
+    );
+  }
+
+  // --- shipping cartons (RSC): short sides → the icon, alone ----------------------
+  if (isRsc && (face === "left" || face === "right")) {
+    const ps = Math.min(h * 0.12, 30);
+    return (
+      <g>
+        <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
+        {iconAlone ? (
+          <Icon uid={uid} d={d} cx={w / 2} cy={Math.max(h / 2, (d.box.tape !== "none" ? tapeDrop + 10 : 0) + Math.min(w * 0.36, h * 0.46) / 2)} size={Math.min(w * 0.36, h * 0.46)} color={c.ink} />
+        ) : (
+          <Wordmark uid={uid} d={d} x={w / 2 - Math.min(w * 0.5, h * 1.4) / 2} y={h / 2 - Math.min(w * 0.5, h * 1.4) / WORDMARK_RATIO / 2} w={Math.min(w * 0.5, h * 1.4)} color={c.ink} />
+        )}
+        {face === "right" && handling.length > 0 && <PictoRow color={c.ink} kinds={handling} x={w - M} y={M} s={ps} anchor="end" />}
+        {tape}
+      </g>
+    );
+  }
+
+  // --- retail boxes -----------------------------------------------------------------
+  if (face === "lid") {
+    const wmW = Math.min(w * 0.48, h * 1.5) * d.logoScale;
+    const wmH = wmW / WORDMARK_RATIO;
+    const iconS = Math.min(w, h) * 0.24 * d.logoScale;
+    const subFs = Math.max(3.2, Math.min(m * 0.028, 7));
+    const inset = M * 0.6;
     return (
       <g>
         <Surface uid={uid} d={d} w={w} h={h} patterned={d.patternOn.lid} />
-        <rect x={inset} y={inset} width={w - 2 * inset} height={h - 2 * inset} fill="none" stroke={c.accent} strokeWidth="0.45" opacity="0.8" />
+        {d.frame && <rect x={inset} y={inset} width={w - 2 * inset} height={h - 2 * inset} fill="none" stroke={c.accent} strokeWidth="0.45" opacity="0.8" />}
         {t.lid && (
-          <text x={w / 2} y={inset + m * 0.09} textAnchor="middle" fontSize={m * 0.032} letterSpacing={m * 0.014} fontFamily={displayFamily(t.lid)} fill={c.ink} opacity="0.85">
+          <text x={w / 2} y={M + subFs} textAnchor="middle" fontSize={subFs} letterSpacing={subFs * 0.4} fontFamily={displayFamily(t.lid)} fill={c.ink} opacity="0.8">
             {t.lid}
           </text>
         )}
-        {showIcon && <Icon uid={uid} d={d} cx={w / 2} cy={iconCy} size={iconS} color={c.accent} />}
-        {showWord && <Wordmark uid={uid} d={d} x={w / 2 - wmW / 2} y={wmY} w={wmW} color={c.ink} />}
+        {iconOnly ? <Icon uid={uid} d={d} cx={w / 2} cy={h / 2} size={iconS} color={c.ink} /> : <Wordmark uid={uid} d={d} x={w / 2 - wmW / 2} y={h / 2 - wmH / 2} w={wmW} color={c.ink} />}
         {t.lidSub && (
-          <text x={w / 2} y={h - inset - m * 0.07} textAnchor="middle" fontSize={m * 0.03} letterSpacing={m * 0.01} fontFamily={SANS} fontWeight={500} fill={c.ink} opacity="0.75">
+          <text x={w / 2} y={h - M} textAnchor="middle" fontSize={subFs} letterSpacing={subFs * 0.45} fontFamily={SANS} fontWeight={500} fill={c.ink} opacity="0.75">
             {t.lidSub.toUpperCase()}
           </text>
         )}
@@ -351,137 +469,80 @@ export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; 
     );
   }
 
-  if (face === "front" && isRsc) {
-    const wmW = Math.min(w * 0.46, h * 1.5) * d.logoScale;
-    const wmH = wmW / WORDMARK_RATIO;
-    const fs = Math.min(h * 0.06, w * 0.026);
-    const showIcon = d.logo !== "wordmark";
-    const iconS = Math.min(h * 0.16, w * 0.09) * d.logoScale;
-    const blockH = wmH + (showIcon ? iconS + 6 : 0) + (t.front ? fs * 2.6 : 0);
-    const tapeH = d.box.tape !== "none" ? Math.min(70, h * 0.35) + 6 : 0;
-    const top = Math.max(tapeH, h * 0.5 - blockH / 2);
-    return (
-      <g>
-        <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
-        {showIcon && <Icon uid={uid} d={d} cx={w / 2} cy={top + iconS / 2} size={iconS} color={c.ink} />}
-        {d.logo !== "icon" && <Wordmark uid={uid} d={d} x={w / 2 - wmW / 2} y={top + (showIcon ? iconS + 6 : 0)} w={wmW} color={c.ink} />}
-        {t.front && (
-          <text x={w / 2} y={top + (showIcon ? iconS + 6 : 0) + wmH + fs * 2.2} textAnchor="middle" fontSize={fs} letterSpacing={fs * 0.12} fontFamily={SANS} fontWeight={500} fill={c.ink}>
-            {t.front}
-          </text>
-        )}
-        {d.icons.fragile && <Picto kind="up" x={w - Math.min(h * 0.14, 22) - 8} y={8} s={Math.min(h * 0.14, 22)} color={c.ink} />}
-        {tape}
-      </g>
-    );
-  }
-
   if (face === "front") {
-    const fs = Math.min(h * 0.17, w * 0.042);
-    const lines = wrap(t.front, w * 0.8, fs, 0.55);
+    const fs = Math.min(h * 0.11, w * 0.028);
+    const lines = wrap(t.front, w * 0.7, fs, 0.55).slice(0, 2);
     return (
       <g>
         <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
-        {lines.slice(0, 2).map((line, i, arr) => (
-          <text key={i} x={w / 2} y={h * 0.5 + (i - (arr.length - 1) / 2) * fs * 1.25 + fs * 0.35} textAnchor="middle" fontSize={fs} fontFamily={displayFamily(line)} fontWeight={500} fill={c.ink}>
+        {lines.map((line, i, arr) => (
+          <text key={i} x={w / 2} y={h / 2 + (i - (arr.length - 1) / 2) * fs * 1.4 + fs * 0.35} textAnchor="middle" fontSize={fs} letterSpacing={fs * 0.04} fontFamily={SANS} fontWeight={400} fill={c.ink}>
             {line}
           </text>
         ))}
-        <FoilLine uid={uid} d={d} x1={w / 2 - m * 0.12} x2={w / 2 + m * 0.12} y={h * 0.5 + (lines.length > 1 ? fs * 1.3 : fs * 0.8)} color={c.accent} />
-        <Icon uid={uid} d={d} cx={w - m * 0.18} cy={h - m * 0.16} size={m * 0.12} color={c.accent} />
-        {tape}
       </g>
     );
   }
 
   if (face === "back") {
-    const fs = Math.min(h * 0.085, w * 0.022);
+    const fs = Math.min(h * 0.075, w * 0.02);
     const hasQr = d.icons.qr;
-    const textW = hasQr ? w * 0.6 : w * 0.82;
+    const textW = hasQr ? w * 0.58 : w * 0.8;
     const lines = wrap(t.back, textW, fs, 0.53).slice(0, 5);
-    const qrS = Math.min(h * 0.56, w * 0.2);
-    const pictos: ("recycle" | "madeIn" | "wash" | "iron" | "noBleach" | "noDryer" | "fragile")[] = [];
-    if (d.icons.recycle) pictos.push("recycle");
-    if (d.icons.madeIn) pictos.push("madeIn");
-    if (d.icons.care) pictos.push("wash", "noBleach", "iron", "noDryer");
-    if (d.icons.fragile) pictos.push("fragile");
-    const ps = Math.min(h * 0.13, 8);
-    const left = hasQr ? w * 0.07 : (w - textW) / 2;
+    const qrS = Math.min(h * 0.5, w * 0.16);
+    const care: PictoKind[] = d.icons.care ? ["wash", "noBleach", "iron", "noDryer"] : [];
+    const ps = Math.min(h * 0.12, 9);
     return (
       <g>
         <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
-        <Wordmark uid={uid} d={d} x={left} y={h * 0.14} w={Math.min(w * 0.18, h * 0.9)} color={c.ink} />
         {lines.map((line, i) => (
-          <text key={i} x={left} y={h * 0.36 + i * fs * 1.35} fontSize={fs} fontFamily={SANS} fill={c.ink} opacity="0.88">
+          <text key={i} x={M} y={M + fs + i * fs * 1.45} fontSize={fs} fontFamily={SANS} fill={c.ink} opacity="0.88">
             {line}
           </text>
         ))}
-        <g>
-          {pictos.map((p, i) => (
-            <Picto key={p} kind={p} x={left + i * (ps + 2.4)} y={h - ps - h * 0.1} s={ps} color={c.ink} />
-          ))}
-          <text x={left + pictos.length * (ps + 2.4) + 1} y={h - h * 0.1 - ps * 0.3} fontSize={ps * 0.45} fontFamily={SANS} fill={c.ink} opacity="0.75">
-            kansotex.com
-          </text>
-        </g>
-        {hasQr && (
-          <g>
-            <QR x={w - w * 0.07 - qrS} y={h / 2 - qrS / 2 - h * 0.04} size={qrS} text={d.qrUrl} color={d.kraft ? c.ink : "#161513"} bg={d.kraft ? c.outside : "#ffffff"} />
-            <text x={w - w * 0.07 - qrS / 2} y={h / 2 + qrS / 2 + h * 0.06} textAnchor="middle" fontSize={qrS * 0.1} fontFamily={SANS} fontWeight={600} letterSpacing={qrS * 0.02} fill={c.ink}>
-              SCANNEZ-MOI
-            </text>
-          </g>
-        )}
-        {tape}
+        <PictoRow color={c.ink} kinds={[...care, ...eco, ...handling]} x={M} y={h - M - ps} s={ps} />
+        {hasQr && <QR x={w - M - qrS} y={h / 2 - qrS / 2} size={qrS} text={d.qrUrl} color="#161513" bg="#ffffff" />}
       </g>
     );
   }
 
   if (face === "left" || face === "right") {
-    const fs = Math.min(h * 0.14, w * 0.05);
     return (
       <g>
         <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
-        {face === "left" ? (
-          <g>
-            <Icon uid={uid} d={d} cx={w / 2} cy={h * 0.34} size={Math.min(h * 0.28, w * 0.18)} color={c.accent} />
-            <text x={w / 2} y={h * 0.72} textAnchor="middle" fontSize={fs} letterSpacing={fs * 0.35} fontFamily={displayFamily(t.side)} fill={c.ink}>
-              {t.side}
-            </text>
-          </g>
-        ) : (
-          <g>
-            <Wordmark uid={uid} d={d} x={w / 2 - Math.min(w * 0.5, h * 1.8) / 2} y={h * 0.38} w={Math.min(w * 0.5, h * 1.8)} color={c.ink} />
-            {d.icons.fragile && <Picto kind="up" x={w - h * 0.32} y={h * 0.12} s={h * 0.2} color={c.ink} />}
-            <text x={w / 2} y={h * 0.78} textAnchor="middle" fontSize={fs * 0.7} letterSpacing={fs * 0.2} fontFamily={SANS} fill={c.ink} opacity="0.8">
-              WWW.KANSOTEX.COM
-            </text>
-          </g>
+        {face === "left" && iconAlone && <Icon uid={uid} d={d} cx={w / 2} cy={h / 2} size={Math.min(h * 0.42, w * 0.3)} color={c.accent} />}
+        {face === "right" && (
+          <text x={w / 2} y={h / 2 + 2} textAnchor="middle" fontSize={Math.max(3.5, Math.min(h * 0.08, 7))} letterSpacing={2} fontFamily={SANS} fill={c.ink} opacity="0.8">
+            {t.side ? t.side : "WWW.KANSOTEX.COM"}
+          </text>
         )}
       </g>
     );
   }
 
   if (face === "bottom") {
-    const fs = m * 0.035;
+    const fs = Math.max(4, m * 0.03);
     return (
       <g>
         <Surface uid={uid} d={d} w={w} h={h} patterned={false} />
-        <Icon uid={uid} d={d} cx={w / 2} cy={h * 0.42} size={m * 0.14} color={c.ink} plain />
-        <text x={w / 2} y={h * 0.62} textAnchor="middle" fontSize={fs} fontFamily={SANS} fill={c.ink} opacity="0.8">
+        <text x={w / 2} y={h * 0.5} textAnchor="middle" fontSize={fs} fontFamily={SANS} fill={c.ink} opacity="0.8">
           {t.bottom}
         </text>
-        {d.icons.recycle && <Picto kind="recycle" x={w / 2 - fs * 1.2} y={h * 0.68} s={fs * 2.4} color={c.ink} />}
+        <PictoRow color={c.ink} kinds={eco} x={w / 2 - (eco.length * fs * 2.4) / 2} y={h * 0.56} s={fs * 2} />
       </g>
     );
   }
 
-  // lid skirts (coffret)
+  // lid skirts (coffret): sober, the icon alone on the left skirt
   return (
     <g>
       <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
-      {face === "lidSkirtFront" && <Wordmark uid={uid} d={d} x={w / 2 - Math.min(w * 0.22, h * 2.6) / 2} y={h / 2 - Math.min(w * 0.22, h * 2.6) / WORDMARK_RATIO / 2} w={Math.min(w * 0.22, h * 2.6)} color={c.ink} />}
-      {face === "lidSkirtLeft" && <Icon uid={uid} d={d} cx={w / 2} cy={h / 2} size={h * 0.5} color={c.accent} />}
+      {face === "lidSkirtFront" && t.lidSub && (
+        <text x={w / 2} y={h / 2 + 1.5} textAnchor="middle" fontSize={Math.max(3, Math.min(h * 0.16, 5))} letterSpacing={2} fontFamily={SANS} fill={c.ink} opacity="0.75">
+          {t.lidSub.toUpperCase()}
+        </text>
+      )}
+      {face === "lidSkirtLeft" && iconAlone && <Icon uid={uid} d={d} cx={w / 2} cy={h / 2} size={h * 0.46} color={c.accent} />}
     </g>
   );
 }

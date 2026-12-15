@@ -382,9 +382,24 @@ export function PackagingStudio() {
 }
 
 function StarterGrid({ company, tariffs, onPick }: { company: Company; tariffs: Tariffs; onPick: (d: Design, name: string, c: Category) => void }) {
+  const [filter, setFilter] = useState<"ALL" | "SIMPLE" | Category>("ALL");
+  const list = STARTERS.filter((s) => filter === "ALL" || (filter === "SIMPLE" ? s.simple : s.category === filter));
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {STARTERS.map((s) => {
+    <div className="mt-4">
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {[{ id: "ALL", label: `Tous · ${STARTERS.length}` }, { id: "SIMPLE", label: `Simples · ${STARTERS.filter((s) => s.simple).length}` }, ...CATEGORIES.map((c) => ({ id: c.id, label: `${c.label} · ${STARTERS.filter((s) => s.category === c.id).length}` }))].map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => setFilter(f.id as "ALL" | "SIMPLE" | Category)}
+            className={`rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition cursor-pointer ${filter === f.id ? "border-[#161513] bg-[#161513] text-[#faf8f5]" : "border-[#e5dfd5] bg-white text-[#161513]/70 hover:border-[#161513]/30"}`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {list.map((s) => {
         const d = s.build();
         const qte = estimate(d, tariffs, d.estimate.qty, Number(company.tvaRate) || 20);
         return (
@@ -401,6 +416,7 @@ function StarterGrid({ company, tariffs, onPick }: { company: Company; tariffs: 
           </button>
         );
       })}
+    </div>
     </div>
   );
 }

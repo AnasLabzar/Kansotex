@@ -5,6 +5,8 @@ import {
   BOARDS,
   BOX_PRESETS,
   CATEGORIES,
+  ITEMS,
+  capacity,
   FOILS,
   KIND_META,
   MESSAGES,
@@ -266,6 +268,17 @@ export function Editor({
     const cod = o.paymentMethod === "cod" ? Math.round(toMad(o.total, o.currency)) : 0;
     set({
       label: { ...d.label, orderRef: o.reference, toName: name, toPhone: o.phone || "", toAddress: [o.address, o.apartment].filter(Boolean).join(", "), toCity: o.city || "", cod },
+      doc: {
+        ...d.doc,
+        orderRef: o.reference,
+        number: d.doc.number.startsWith("BL-") || d.doc.number.startsWith("PL-") ? `${d.kind === "packing" ? "PL" : "BL"}-${o.reference.replace(/^KTX-/, "")}` : d.doc.number,
+        client: name,
+        clientCompany: o.company || "",
+        clientAddress: [o.address, o.apartment].filter(Boolean).join(", "),
+        clientCity: o.city || "",
+        clientPhone: o.phone || "",
+        lines: o.items.map((it, i) => ({ ref: "", name: it.name || "Article", size: it.color || "", qty: it.quantity || 1, unit: "pcs", parcel: String(i + 1), weight: 0, price: toMad(it.price || 0, o.currency) })),
+      },
       ticket: {
         ...d.ticket,
         ref: o.reference,
@@ -277,6 +290,14 @@ export function Editor({
     toast(`Données de la commande ${o.reference} chargées`);
   };
 
+  const item = ITEMS.find((i) => i.id === d.item) || ITEMS[0];
+  const cap = d.kind === "box" ? capacity(d.box.L, d.box.W, d.box.H, item) : null;
+  const volume = Math.round((d.box.L * d.box.W * d.box.H) / 1e6);
+  const weight = cap ? Math.round((cap.n * item.kg + (d.box.L * d.box.W * 2 + d.box.H * (d.box.L + d.box.W) * 2) / 1e6 * 0.55) * 10) / 10 : 0;
+  const boardWarning =
+    d.kind === "box" && (weight > 20 || Math.max(d.box.L, d.box.W) > 600) && (d.box.board === "B-kraft" || d.box.board === "E-kraft" || d.box.board === "E-blanc")
+      ? `Au-delà de 600 mm ou 20 kg, la double cannelure BE est conseillée pour éviter l'écrasement à l'empilage.`
+      : "";
   const status = STATUS_META[meta.status];
   const isBox = d.kind === "box";
   const dl = isBox ? buildDieline(d) : null;
@@ -377,13 +398,21 @@ export function Editor({
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {BOX_PRESETS.map((p) => (
-                  <button key={p.label} type="button" onClick={() => setBox({ L: p.L, W: p.W, H: p.H })} className="rounded-full border border-[#e5dfd5] px-2.5 py-1 text-[11px] hover:border-[#161513]/40 cursor-pointer">
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+              {(["B2B", "Retail"] as const).map((g) => (
+                <div key={g}>
+                  <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#161513]/45">{g === "B2B" ? "Grands formats · hôtels & expédition" : "Formats boutique"}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {BOX_PRESETS.filter((p) => p.group === g).map((p) => {
+                      const on = d.box.L === p.L && d.box.W === p.W && d.box.H === p.H;
+                      return (
+                        <button key={p.label} type="button" onClick={() => setBox({ L: p.L, W: p.W, H: p.H })} className={`rounded-full border px-2.5 py-1 text-[11px] transition cursor-pointer ${on ? "border-[#161513] bg-[#161513] text-white" : "border-[#e5dfd5] hover:border-[#161513]/40"}`} title={`${p.L} × ${p.W} × ${p.H} mm`}>
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
               <div className="grid grid-cols-3 gap-2">
                 <Num label="Longueur" value={d.box.L} min={60} max={1200} onChange={(v) => setBox({ L: v })} />
                 <Num label="Largeur" value={d.box.W} min={40} max={1000} onChange={(v) => setBox({ W: v })} />
@@ -406,6 +435,21 @@ export function Editor({
                   </div>
                 </Field>
               )}
+              <Field label="Article transporté" hint="Sert au calcul de capacité et du poids du colis">
+                <Select value={d.item} onChange={(e) => set({ item: e.target.value })} options={ITEMS.map((i) => ({ value: i.id, label: `${i.label} · ${i.l / 10}×${i.w / 10}×${i.h / 10} cm` }))} />
+              </Field>
+              {cap && item && (
+                <div className="rounded-xl bg-[#161513] p-3 text-[#faf8f5]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c5a059]">Capacité estimée</p>
+                  <p className="mt-1 text-[20px] font-bold tabular-nums">
+                    {cap.n} <span className="text-[12px] font-medium text-white/70">{item.label.toLowerCase()}{cap.n > 1 ? "s" : ""} par carton</span>
+                  </p>
+                  <p className="text-[11.5px] text-white/60">
+                    Rangement {cap.a} × {cap.b} × {cap.c} · volume {volume} L · poids ≈ {weight} kg
+                  </p>
+                  {boardWarning && <p className="mt-2 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11.5px] text-[#f3dfa2]">{boardWarning}</p>}
+                </div>
+              )}
               <Field label="Contenu affiché en 3D">
                 <Seg
                   value={d.box.contents}
@@ -427,6 +471,19 @@ export function Editor({
                       { value: "clear", label: "Transparent" },
                       { value: "branded", label: "Imprimé KANSOTEX" },
                       { value: "none", label: "Aucun" },
+                    ]}
+                  />
+                </Field>
+              )}
+              {d.box.structure === "rsc" && d.box.tape === "branded" && (
+                <Field label="Couleur du scotch imprimé" hint="Le scotch suit la longueur du carton et descend sur les deux petits côtés">
+                  <Seg
+                    value={d.box.tapeStyle}
+                    onChange={(v) => setBox({ tapeStyle: v })}
+                    items={[
+                      { value: "black", label: "Noir · logo blanc" },
+                      { value: "white", label: "Blanc · logo noir" },
+                      { value: "kraft", label: "Kraft · logo noir" },
                     ]}
                   />
                 </Field>
@@ -578,6 +635,90 @@ export function Editor({
             </Section>
           )}
 
+          {(d.kind === "delivery" || d.kind === "packing") && (
+            <Section title={d.kind === "delivery" ? "Bon de livraison" : "Liste de colisage"} defaultOpen>
+              <Field label="Remplir depuis une commande">
+                <select onFocus={loadOrders} onClick={loadOrders} onChange={(e) => fillFromOrder(e.target.value)} defaultValue="" className="h-10 w-full rounded-xl border border-[#e5dfd5] bg-white px-3 text-[13px] outline-none cursor-pointer">
+                  <option value="">{orders && !orders.length ? "Aucune commande" : "Choisir une commande…"}</option>
+                  {(orders || []).slice(0, 80).map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.reference} · {o.firstName} {o.lastName} · {o.city || ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Numéro">
+                  <Input value={d.doc.number} onChange={(e) => set({ doc: { ...d.doc, number: e.target.value } })} />
+                </Field>
+                <Field label="Date">
+                  <Input type="date" value={d.doc.date} onChange={(e) => set({ doc: { ...d.doc, date: e.target.value } })} />
+                </Field>
+                <Field label="Société / établissement" className="col-span-2">
+                  <Input value={d.doc.clientCompany} onChange={(e) => set({ doc: { ...d.doc, clientCompany: e.target.value } })} />
+                </Field>
+                <Field label="Contact">
+                  <Input value={d.doc.client} onChange={(e) => set({ doc: { ...d.doc, client: e.target.value } })} />
+                </Field>
+                <Field label="Téléphone">
+                  <Input value={d.doc.clientPhone} onChange={(e) => set({ doc: { ...d.doc, clientPhone: e.target.value } })} />
+                </Field>
+                <Field label="Adresse" className="col-span-2">
+                  <Input value={d.doc.clientAddress} onChange={(e) => set({ doc: { ...d.doc, clientAddress: e.target.value } })} />
+                </Field>
+                <Field label="Ville">
+                  <Input value={d.doc.clientCity} onChange={(e) => set({ doc: { ...d.doc, clientCity: e.target.value } })} />
+                </Field>
+                <Field label="ICE client">
+                  <Input value={d.doc.clientIce} onChange={(e) => set({ doc: { ...d.doc, clientIce: e.target.value } })} />
+                </Field>
+                <Field label="Projet">
+                  <Input value={d.doc.project} onChange={(e) => set({ doc: { ...d.doc, project: e.target.value } })} />
+                </Field>
+                <Field label="Commande">
+                  <Input value={d.doc.orderRef} onChange={(e) => set({ doc: { ...d.doc, orderRef: e.target.value } })} />
+                </Field>
+                <Field label="Transport" className="col-span-2">
+                  <Input value={d.doc.carrier} onChange={(e) => set({ doc: { ...d.doc, carrier: e.target.value } })} />
+                </Field>
+              </div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#161513]/55">Lignes</p>
+              <div className="space-y-2">
+                {d.doc.lines.map((l, i) => {
+                  const upd = (patch: Partial<typeof l>) => set({ doc: { ...d.doc, lines: d.doc.lines.map((x, j) => (j === i ? { ...x, ...patch } : x)) } });
+                  return (
+                    <div key={i} className="rounded-xl border border-[#efe9df] p-2">
+                      <div className="grid grid-cols-[1fr_28px] gap-1.5">
+                        <Input value={l.name} onChange={(e) => upd({ name: e.target.value })} placeholder="Désignation" />
+                        <button type="button" onClick={() => set({ doc: { ...d.doc, lines: d.doc.lines.filter((_, j) => j !== i) } })} className="text-[#161513]/40 hover:text-[#a3402a] cursor-pointer" aria-label="Retirer la ligne">
+                          ✕
+                        </button>
+                      </div>
+                      <div className="mt-1.5 grid grid-cols-5 gap-1.5">
+                        <Input value={l.ref} onChange={(e) => upd({ ref: e.target.value })} placeholder="Réf." />
+                        <Input value={l.size} onChange={(e) => upd({ size: e.target.value })} placeholder="Taille" />
+                        <Input type="number" value={l.qty} onChange={(e) => upd({ qty: Math.max(0, Number(e.target.value) || 0) })} placeholder="Qté" />
+                        <Input value={l.parcel} onChange={(e) => upd({ parcel: e.target.value })} placeholder="Colis" />
+                        {d.kind === "packing" ? (
+                          <Input type="number" value={l.weight} onChange={(e) => upd({ weight: Math.max(0, Number(e.target.value) || 0) })} placeholder="kg" />
+                        ) : (
+                          <Input type="number" value={l.price} onChange={(e) => upd({ price: Math.max(0, Number(e.target.value) || 0) })} placeholder="P.U." />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                <button type="button" onClick={() => set({ doc: { ...d.doc, lines: [...d.doc.lines, { ref: "", name: "Article", size: "", qty: 1, unit: "pcs", parcel: String(d.doc.lines.length + 1), weight: 0, price: 0 }] } })} className="text-[12px] font-semibold text-[#7a5a1c] cursor-pointer">
+                  + Ajouter une ligne
+                </button>
+              </div>
+              {d.kind === "delivery" && <Toggle on={d.doc.showPrices} onChange={(v) => set({ doc: { ...d.doc, showPrices: v } })} label="Afficher les prix (HT, TVA, TTC)" />}
+              <Field label="Observations">
+                <Textarea rows={2} value={d.doc.notes} onChange={(e) => set({ doc: { ...d.doc, notes: e.target.value } })} />
+              </Field>
+            </Section>
+          )}
+
           {d.kind === "card" && (
             <Section title="Carte de remerciement" defaultOpen>
               <Field label="Titre (recto)" hint="Sans accents pour la police Termina">
@@ -597,7 +738,7 @@ export function Editor({
             </Section>
           )}
 
-          {d.kind !== "label" && d.kind !== "ticket" && (
+          {d.kind !== "label" && d.kind !== "ticket" && d.kind !== "delivery" && d.kind !== "packing" && (
             <>
               <Section title="Couleurs & matière" defaultOpen={!isBox}>
                 <div className="grid grid-cols-4 gap-2">
@@ -661,13 +802,15 @@ export function Editor({
                       value={d.logo}
                       onChange={(v) => set({ logo: v })}
                       items={[
-                        { value: "both", label: "Icône + nom" },
-                        { value: "wordmark", label: "Nom seul" },
+                        { value: "both", label: "Logo + icône séparée" },
+                        { value: "wordmark", label: "Logo seul" },
                         { value: "icon", label: "Icône seule" },
                       ]}
                     />
+                    <p className="mt-1.5 text-[11px] text-[#161513]/50">L&apos;icône K n&apos;est jamais collée au logo : elle vit seule sur les côtés et à l&apos;intérieur.</p>
                   </Field>
                 )}
+                {isBox && d.box.structure !== "rsc" && <Toggle on={d.frame} onChange={(v) => set({ frame: v })} label="Filet d'encadrement sur le couvercle" />}
                 {isBox && (
                   <Field label={`Taille du logo · ${Math.round(d.logoScale * 100)} %`}>
                     <input type="range" min={0.6} max={1.6} step={0.05} value={d.logoScale} onChange={(e) => set({ logoScale: Number(e.target.value) })} className="w-full accent-[#161513]" />
@@ -723,7 +866,8 @@ export function Editor({
                   <Toggle on={d.icons.recycle} onChange={(v) => set({ icons: { ...d.icons, recycle: v } })} label="Recyclable" />
                   <Toggle on={d.icons.madeIn} onChange={(v) => set({ icons: { ...d.icons, madeIn: v } })} label="Fabriqué au Maroc" />
                   <Toggle on={d.icons.care} onChange={(v) => set({ icons: { ...d.icons, care: v } })} label="Symboles d'entretien" />
-                  <Toggle on={d.icons.fragile} onChange={(v) => set({ icons: { ...d.icons, fragile: v } })} label="Fragile / haut" />
+                  <Toggle on={d.icons.fragile} onChange={(v) => set({ icons: { ...d.icons, fragile: v } })} label="Pictos de manutention (haut, au sec, fragile)" />
+                  {d.box.structure === "rsc" && <Toggle on={d.icons.idZone} onChange={(v) => set({ icons: { ...d.icons, idZone: v } })} label="Zone d'identification imprimée (fin du marqueur)" />}
                   <Toggle on={d.icons.qr} onChange={(v) => set({ icons: { ...d.icons, qr: v } })} label="QR code au dos" />
                 </>
               )}
@@ -766,7 +910,20 @@ export function Editor({
 
             {isBox && view === "3d" && (
               <div className="space-y-3">
-                <Box3D d={d} open={open} autoRotate={auto} zoom={zoom} view={camera} stage={stage} />
+                <div className="relative">
+                  <Box3D d={d} open={open} autoRotate={auto} zoom={zoom} view={camera} stage={stage} />
+                  <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-semibold tabular-nums shadow-sm">
+                      {d.box.L} × {d.box.W} × {d.box.H} mm
+                    </span>
+                    <span className="rounded-full bg-white/90 px-3 py-1 text-[11.5px] tabular-nums shadow-sm">{volume} L</span>
+                    {cap && cap.n > 0 && (
+                      <span className="rounded-full bg-[#161513]/90 px-3 py-1 text-[11.5px] text-white shadow-sm">
+                        ≈ {cap.n} {item.label.toLowerCase()}{cap.n > 1 ? "s" : ""} · {weight} kg
+                      </span>
+                    )}
+                  </div>
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -873,7 +1030,7 @@ export function Editor({
                   d={d}
                   company={company}
                   cut={d.kind === "sticker"}
-                  style={{ width: "100%", maxWidth: d.kind === "ticket" ? 300 : d.kind === "sticker" ? 320 : d.kind === "label" ? 380 : 520, height: "auto", maxHeight: 640, filter: "drop-shadow(0 18px 30px rgba(22,21,19,0.22))" }}
+                  style={{ width: "100%", maxWidth: d.kind === "ticket" ? 300 : d.kind === "sticker" ? 320 : d.kind === "label" ? 380 : d.kind === "delivery" || d.kind === "packing" ? 640 : 520, height: "auto", maxHeight: d.kind === "delivery" || d.kind === "packing" ? 900 : 640, filter: "drop-shadow(0 18px 30px rgba(22,21,19,0.22))" }}
                 />
               </div>
             )}
