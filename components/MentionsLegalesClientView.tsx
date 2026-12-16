@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/LocaleLink";
 import { useCart } from "@/lib/CartContext";
 import { useCurrency, CurrencyCode } from "@/lib/CurrencyContext";
 import { brand } from "@/lib/content";

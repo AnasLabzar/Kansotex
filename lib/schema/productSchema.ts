@@ -176,7 +176,7 @@ export function buildProductJsonLd({
   const sellerOrganization = {
     "@type": "Organization",
     "@id": `${baseUrl}/#organization`,
-    name: brand.legalName || "Kanso Business SARL",
+    name: brand.name || "Kansotex",
     legalName: brand.legalName || "Kanso Business SARL",
     url: baseUrl,
     logo: `${baseUrl}/KANSOTEX-marque-Black.png`,

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/LocaleLink";
 import { Header } from "@/components/Header";
 import { UnderlineLink } from "@/components/UnderlineLink";
 import { IntroScreen, FadeIn, StaggerContainer, StaggerItem } from "@/components/Animations";
@@ -46,6 +46,7 @@ export default async function Home() {
         <IntroScreen />
         
         <section className="relative flex min-h-[100dvh] flex-col overflow-hidden">
+          <h1 className="sr-only">{t("seoH1")}</h1>
           {/* Ultra-optimized Hero Background: Instant WebP/AVIF LCP poster + Deferred Luxury Video */}
           <HeroBackground 
             videoSrc="/video-rideau-villa_kansotex.mp4"
@@ -240,7 +241,7 @@ export default async function Home() {
 
         <section className="relative flex h-screen w-full flex-col md:h-[110vh] md:flex-row">
           {/* Left half */}
-          <Link href="/projets" className="group relative h-1/2 w-full cursor-pointer overflow-hidden md:h-full md:w-1/2">
+          <Link href="/gallery" className="group relative h-1/2 w-full cursor-pointer overflow-hidden md:h-full md:w-1/2">
             <Image
               src="/gallery/Kansotex-indoor-living-room-pinterest.png"
               alt="Tous nos projets"
@@ -251,7 +252,7 @@ export default async function Home() {
           </Link>
 
           {/* Right half */}
-          <Link href="/sur-mesure" className="group relative h-1/2 w-full cursor-pointer overflow-hidden md:h-full md:w-1/2">
+          <Link href="/devis" className="group relative h-1/2 w-full cursor-pointer overflow-hidden md:h-full md:w-1/2">
             <Image
               src="/gallery/Kansotex-indoor-riad-tissus-pinterest-2.png"
               alt="Sur Mesure"
@@ -320,13 +321,8 @@ export default async function Home() {
         </section>
       </div>
     );
-  } catch (err: any) {
-    return (
-      <div style={{ padding: "2rem", backgroundColor: "white", color: "red", zIndex: 9999, position: "relative" }}>
-        <h1>SERVER COMPONENT ERROR:</h1>
-        <p>{err.message}</p>
-        <pre>{err.stack}</pre>
-      </div>
-    );
+  } catch (err) {
+    // Let app/error.tsx render a branded error page (HTTP 500), never the stack trace.
+    throw err;
   }
 }

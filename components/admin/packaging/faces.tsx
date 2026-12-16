@@ -164,7 +164,7 @@ export function Icon({ uid, d, cx, cy, size, color, plain }: { uid: string; d: D
 }
 
 export function QR({ x, y, size, text, color, bg }: { x: number; y: number; size: number; text: string; color: string; bg?: string }) {
-  const { d, size: n } = qrPath(text || "https://www.kansotex.com");
+  const { d, size: n } = qrPath(text || "https://kansotex.com");
   const q = 2; // quiet zone in modules
   const s = size / (n + 2 * q);
   return (
@@ -231,39 +231,84 @@ export const TAPE_STYLES: Record<TapeStyle, { label: string; bg: string; logo: s
   kraft: { label: "Kraft · logo noir", bg: "#b8874f", logo: "#1d1712", edge: "rgba(0,0,0,0.12)" },
 };
 
+/** Printed closing tape width (mm). */
+export const TAPE_W = 50;
+
 /**
- * Packing tape (48 mm). Plain kraft / clear, or printed with the real
- * KANSOTEX wordmark repeated along its length.
+ * One continuous strip of tape: along the seam of the long flaps (length L),
+ * folded over both edges and down the two short ends. The drop is long enough
+ * to carry one whole wordmark, so no logo is ever cut by a fold.
  */
-export function Tape({ kind, style = "black", uid, x, y, w, h, vertical }: { kind: "kraft" | "clear" | "branded"; style?: TapeStyle; uid: string; x: number; y: number; w: number; h: number; vertical: boolean }) {
+export function tapeDrop(H: number) {
+  const lw = TAPE_W * 0.5 * WORDMARK_RATIO; // logo length at full size
+  return Math.round(Math.min(H * 0.5, Math.max(Math.min(H * 0.35, 90), lw + 44)));
+}
+
+/**
+ * Packing tape. Plain kraft / clear, or printed with the real KANSOTEX
+ * wordmark. Logos are laid out per segment and centred on it (an odd count on
+ * the top, so one always sits exactly in the middle); on a drop the logo reads
+ * along the strip, as a real folded tape would.
+ */
+export function Tape({
+  kind,
+  style = "black",
+  uid,
+  x,
+  y,
+  w,
+  h,
+  vertical,
+  dir = "down",
+}: {
+  kind: "kraft" | "clear" | "branded";
+  style?: TapeStyle;
+  uid: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  vertical: boolean;
+  /** Vertical segments only: the strip runs down (right end) or up (left end) from the fold. */
+  dir?: "down" | "up";
+}) {
   const len = vertical ? h : w;
   const thick = vertical ? w : h;
+  const sheen = vertical ? (
+    <rect x={x + thick * 0.18} y={y} width={thick * 0.16} height={h} fill="#ffffff" opacity="0.05" />
+  ) : (
+    <rect x={x} y={y + thick * 0.18} width={w} height={thick * 0.16} fill="#ffffff" opacity="0.05" />
+  );
   if (kind !== "branded") {
     const bg = kind === "kraft" ? "#b98a55" : "rgba(255,255,255,0.3)";
     return (
       <g>
         <rect x={x} y={y} width={w} height={h} fill={bg} />
+        {sheen}
         <rect x={x} y={y} width={w} height={h} fill="none" stroke={kind === "clear" ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.08)"} strokeWidth="0.5" />
       </g>
     );
   }
   const st = TAPE_STYLES[style] || TAPE_STYLES.black;
-  const lw = thick * 0.58 * WORDMARK_RATIO; // logo length along the tape (≈58 % of the tape width tall)
+  const edge = Math.max(12, thick * 0.3);
+  let lw = thick * 0.5 * WORDMARK_RATIO;
+  if (len - 2 * edge < lw) lw = Math.max(0, len - 2 * edge);
   const lh = lw / WORDMARK_RATIO;
-  const pitch = lw * 1.45;
-  const n = Math.max(1, Math.floor(len / pitch));
-  const offset = (len - n * pitch) / 2 + (pitch - lw) / 2;
+  const gap = Math.max(lw * 0.55, 36);
+  let n = lw < 24 ? 0 : Math.max(1, Math.floor((len - 2 * edge + gap) / (lw + gap)));
+  if (!vertical && n > 1 && n % 2 === 0) n -= 1;
+  const start = (len - (n * lw + (n - 1) * gap)) / 2;
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} fill={st.bg} />
+      {sheen}
       {Array.from({ length: n }).map((_, i) => {
-        const along = offset + i * pitch;
+        const along = start + i * (lw + gap);
         if (!vertical) return <rect key={i} x={x + along} y={y + (thick - lh) / 2} width={lw} height={lh} fill={st.logo} mask={`url(#${uid}-wm)`} />;
-        // vertical strip: logo rotated to read along the tape
         const cx = x + thick / 2;
         const cy = y + along + lw / 2;
         return (
-          <g key={i} transform={`rotate(90 ${cx} ${cy})`}>
+          <g key={i} transform={`rotate(${dir === "down" ? 90 : -90} ${cx} ${cy})`}>
             <rect x={cx - lw / 2} y={cy - lh / 2} width={lw} height={lh} fill={st.logo} mask={`url(#${uid}-wm)`} />
           </g>
         );
@@ -272,7 +317,6 @@ export function Tape({ kind, style = "black", uid, x, y, w, h, vertical }: { kin
     </g>
   );
 }
-
 
 function PictoRow({ kinds, x, y, s, color, anchor = "start" }: { kinds: PictoKind[]; x: number; y: number; s: number; color: string; anchor?: "start" | "end" }) {
   const gap = s * 0.35;
@@ -362,14 +406,34 @@ export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; 
   }
 
   // The closing tape runs along the length of the carton (on the seam of the
-  // long flaps) and drops down the two short ends: left & right faces.
-  const tapeDrop = Math.min(80, h * 0.32);
-  const tape =
-    !print && isRsc && d.box.tape !== "none" && (face === "left" || face === "right") ? (
-      <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={uid} x={w / 2 - 24} y={0} w={48} h={tapeDrop} vertical />
-    ) : null;
+  // long flaps), folds over the edges and drops down the two short ends.
+  // The tape zone is reserved on the plan too (nothing printed under it), and
+  // drawn there as a non-printing guide for the manufacturer.
+  const hasTape = isRsc && d.box.tape !== "none";
+  const drop = tapeDrop(h);
+  const tape = !hasTape || (face !== "left" && face !== "right") ? null : print ? (
+    <g>
+      <rect x={w / 2 - TAPE_W / 2} y={0} width={TAPE_W} height={drop} fill="none" stroke="#8e24aa" strokeWidth="0.8" strokeDasharray="4 3" />
+      <text x={w / 2} y={drop + 7} textAnchor="middle" fontSize={4.2} fontFamily={SANS} fill="#8e24aa">
+        Scotch {TAPE_W} mm · non imprimé
+      </text>
+    </g>
+  ) : (
+      <g>
+        <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={uid} x={w / 2 - TAPE_W / 2} y={0} w={TAPE_W} h={drop} vertical dir={face === "right" ? "down" : "up"} />
+        {/* soft shadow of the tape edge on the board */}
+        <rect x={w / 2 - TAPE_W / 2} y={drop} width={TAPE_W} height={1.2} fill="#000" opacity="0.08" />
+      </g>
+    );
 
   if (face === "flap") return <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />;
+  // Hot-foil only (no ink): the lid still carries the stamped marks, in foil.
+  const foilOnly = d.kind === "box" && d.estimate.printing === "none" && d.foil !== "none" && d.foil !== "blind" && face === "lid";
+  if (foilOnly) {
+    const foil = FOILS.find((f) => f.id === d.foil);
+    const tone = foil?.stops[Math.floor((foil.stops.length - 1) / 2)] || c.accent;
+    return <FaceArt face="lid" w={w} h={h} d={{ ...d, estimate: { ...d.estimate, printing: "1c" as const }, colors: { ...c, ink: tone } }} uid={uid} print={print} />;
+  }
   if (d.kind === "box" && d.estimate.printing === "none" && face !== "bottom") {
     return (
       <g>
@@ -382,32 +446,40 @@ export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; 
   const handling: PictoKind[] = d.icons.fragile ? ["up", "dry", "fragile"] : [];
   const eco: PictoKind[] = [...(d.icons.recycle ? (["recycle"] as PictoKind[]) : []), ...(d.icons.madeIn ? (["madeIn"] as PictoKind[]) : [])];
 
-  // --- shipping cartons (RSC): long sides ----------------------------------------
+  // --- shipping cartons (RSC): long sides → the wordmark, centred ---------------
   if (isRsc && (face === "front" || face === "back")) {
-    const wmW = Math.min(w * 0.36, h * 1.25) * d.logoScale;
-    const wmH = wmW / WORDMARK_RATIO;
-    const tagFs = Math.max(4, wmH * 0.3);
-    const ps = Math.min(h * 0.12, 30);
-    const idW = Math.min(w * 0.4, 240);
-    const idH = Math.min(h * 0.42, 120);
+    const ps = Math.min(h * 0.1, 28);
+    const idW = Math.min(w * 0.34, 230);
+    const idH = Math.min(h * 0.34, 110);
     const showId = d.icons.idZone && face === "front";
-    const qrS = Math.min(h * 0.24, 48);
+    const qrS = Math.min(h * 0.22, 46);
+    const showQr = face === "back" && d.icons.qr;
+    const ecoS = Math.min(ps * 0.8, 20);
+    const webFs = Math.max(4.5, Math.min(ps * 0.42, 11));
+    // free band for the brand: between the top margin and the bottom row
+    const bottomRow = Math.max(showId ? idH : 0, showQr ? qrS : 0, ecoS + 4);
+    const top = M + (handling.length ? ps * 0.4 : 0);
+    const bottom = h - M - bottomRow - M * 0.6;
+    const band = Math.max(20, bottom - top);
+    const hasTag = !!t.front;
+    const wmW = Math.min(w * 0.52, (band * (hasTag ? 0.62 : 0.8)) * WORDMARK_RATIO, 520) * d.logoScale;
+    const wmH = wmW / WORDMARK_RATIO;
+    const tagFs = Math.max(4, Math.min(wmH * 0.26, 14));
+    const iconS = Math.min(band * 0.7, w * 0.22) * d.logoScale;
+    const blockH = (iconOnly ? iconS : wmH) + (hasTag ? tagFs * 2.4 : 0);
+    const y0 = top + (band - blockH) / 2;
     return (
       <g>
         <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
-        {iconOnly ? (
-          <Icon uid={uid} d={d} cx={M + wmH * 1.2} cy={M + wmH * 1.2} size={wmH * 2.4} color={c.ink} />
-        ) : (
-          <Wordmark uid={uid} d={d} x={M} y={M} w={wmW} color={c.ink} />
-        )}
-        {t.front && (
-          <text x={M} y={M + (iconOnly ? wmH * 2.4 : wmH) + tagFs * 2.2} fontSize={tagFs} letterSpacing={tagFs * 0.28} fontFamily={SANS} fontWeight={500} fill={c.ink}>
+        {iconOnly ? <Icon uid={uid} d={d} cx={w / 2} cy={y0 + iconS / 2} size={iconS} color={c.ink} /> : <Wordmark uid={uid} d={d} x={w / 2 - wmW / 2} y={y0} w={wmW} color={c.ink} />}
+        {hasTag && (
+          <text x={w / 2} y={y0 + (iconOnly ? iconS : wmH) + tagFs * 2.1} textAnchor="middle" fontSize={tagFs} letterSpacing={tagFs * 0.32} fontFamily={SANS} fontWeight={500} fill={c.ink}>
             {t.front.toUpperCase()}
           </text>
         )}
         {handling.length > 0 && <PictoRow color={c.ink} kinds={handling} x={w - M} y={M} s={ps} anchor="end" />}
         {showId && <IdZone x={w - M - idW} y={h - M - idH} w={idW} h={idH} color={c.ink} bg={c.outside} />}
-        {face === "back" && d.icons.qr && (
+        {showQr && (
           <g>
             <QR x={w - M - qrS} y={h - M - qrS} size={qrS} text={d.qrUrl} color={d.kraft ? c.ink : "#161513"} bg={d.kraft ? c.outside : "#ffffff"} />
             <text x={w - M - qrS - 4} y={h - M - 2} textAnchor="end" fontSize={Math.max(3.5, qrS * 0.1)} fontFamily={SANS} fill={c.ink}>
@@ -416,9 +488,9 @@ export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; 
           </g>
         )}
         <g>
-          <PictoRow color={c.ink} kinds={eco} x={M} y={h - M - Math.min(ps * 0.8, 20)} s={Math.min(ps * 0.8, 20)} />
-          <text x={M + (eco.length ? eco.length * Math.min(ps * 0.8, 20) * 1.35 + 2 : 0)} y={h - M - 2} fontSize={Math.max(4, ps * 0.32)} letterSpacing={ps * 0.04} fontFamily={SANS} fill={c.ink}>
-            WWW.KANSOTEX.COM
+          <PictoRow color={c.ink} kinds={eco} x={M} y={h - M - ecoS} s={ecoS} />
+          <text x={M + (eco.length ? eco.length * ecoS * 1.35 + 2 : 0)} y={h - M - ecoS / 2 + webFs * 0.36} fontSize={webFs} letterSpacing={webFs * 0.14} fontFamily={SANS} fontWeight={500} fill={c.ink}>
+            KANSOTEX.COM
           </text>
         </g>
         {tape}
@@ -426,16 +498,24 @@ export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; 
     );
   }
 
-  // --- shipping cartons (RSC): short sides → the icon, alone ----------------------
+  // --- shipping cartons (RSC): short sides → the icon, alone, clear of the tape --
   if (isRsc && (face === "left" || face === "right")) {
-    const ps = Math.min(h * 0.12, 30);
+    const ps = Math.min(h * 0.1, 28);
+    const below = hasTape ? drop + M * 0.8 : M;
+    const room = h - below - M;
+    // enough room under the tape: centre the icon there; otherwise put it beside the tape
+    const under = room >= Math.min(w, h) * 0.3;
+    const size = (under ? Math.min(w * 0.34, room * 0.8, 200) : Math.min((w - TAPE_W) / 2 - M * 1.5, h * 0.4)) * d.logoScale;
+    const cx = under ? w / 2 : (w / 2 - TAPE_W / 2) / 2;
+    const cy = under ? below + room / 2 : h / 2;
+    const wmW = Math.min(w * 0.5, 320);
     return (
       <g>
         <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
         {iconAlone ? (
-          <Icon uid={uid} d={d} cx={w / 2} cy={Math.max(h / 2, (d.box.tape !== "none" ? tapeDrop + 10 : 0) + Math.min(w * 0.36, h * 0.46) / 2)} size={Math.min(w * 0.36, h * 0.46)} color={c.ink} />
+          size > 12 && <Icon uid={uid} d={d} cx={cx} cy={cy} size={size} color={c.ink} />
         ) : (
-          <Wordmark uid={uid} d={d} x={w / 2 - Math.min(w * 0.5, h * 1.4) / 2} y={h / 2 - Math.min(w * 0.5, h * 1.4) / WORDMARK_RATIO / 2} w={Math.min(w * 0.5, h * 1.4)} color={c.ink} />
+          <Wordmark uid={uid} d={d} x={w / 2 - wmW / 2} y={under ? below + room / 2 - wmW / WORDMARK_RATIO / 2 : h * 0.62} w={wmW} color={c.ink} />
         )}
         {face === "right" && handling.length > 0 && <PictoRow color={c.ink} kinds={handling} x={w - M} y={M} s={ps} anchor="end" />}
         {tape}
@@ -445,7 +525,7 @@ export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; 
 
   // --- retail boxes -----------------------------------------------------------------
   if (face === "lid") {
-    const wmW = Math.min(w * 0.48, h * 1.5) * d.logoScale;
+    const wmW = Math.min(w * 0.56, h * 1.7) * d.logoScale;
     const wmH = wmW / WORDMARK_RATIO;
     const iconS = Math.min(w, h) * 0.24 * d.logoScale;
     const subFs = Math.max(3.2, Math.min(m * 0.028, 7));
@@ -510,10 +590,10 @@ export function FaceArt({ face, w, h, d, uid, print = false }: { face: ArtFace; 
     return (
       <g>
         <Surface uid={uid} d={d} w={w} h={h} patterned={wallsPatterned} />
-        {face === "left" && iconAlone && <Icon uid={uid} d={d} cx={w / 2} cy={h / 2} size={Math.min(h * 0.42, w * 0.3)} color={c.accent} />}
+        {face === "left" && iconAlone && <Icon uid={uid} d={d} cx={w / 2} cy={h / 2} size={Math.min(h * 0.42, w * 0.3)} color={d.kraft ? c.ink : c.accent} />}
         {face === "right" && (
           <text x={w / 2} y={h / 2 + 2} textAnchor="middle" fontSize={Math.max(3.5, Math.min(h * 0.08, 7))} letterSpacing={2} fontFamily={SANS} fill={c.ink} opacity="0.8">
-            {t.side ? t.side : "WWW.KANSOTEX.COM"}
+            {t.side ? t.side : "KANSOTEX.COM"}
           </text>
         )}
       </g>

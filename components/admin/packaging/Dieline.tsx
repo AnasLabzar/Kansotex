@@ -176,6 +176,14 @@ export const Dieline = forwardRef<SVGSVGElement, { d: Design; name: string; refe
             <text x={13} y={18} fontSize={3}>
               Zone imprimée
             </text>
+            {d.kind === "box" && d.box.structure === "rsc" && d.box.tape !== "none" && (
+              <>
+                <rect x={44} y={0.5} width={10} height={3} fill="none" stroke="#8e24aa" strokeWidth="0.4" strokeDasharray="1.5 1" />
+                <text x={57} y={3.2} fontSize={3}>
+                  Pose du scotch
+                </text>
+              </>
+            )}
             <text x={0} y={27} fontSize={2.8} opacity="0.75">
               Coupe totale {(dl.cutLength / 1000).toFixed(2)} m · {dl.sheetArea.toFixed(3)} m²
             </text>

@@ -318,7 +318,7 @@ export function emptyDesign(kind: Kind = "box"): Design {
     icons: { recycle: true, fragile: false, madeIn: true, care: false, qr: true, idZone: false },
     frame: false,
     item: "robe",
-    qrUrl: "https://www.kansotex.com",
+    qrUrl: "https://kansotex.com",
     sticker: { shape: "round", size: 50, ring: "MAISON KANSOTEX · MARRAKECH · DEPUIS 2012 · ", center: "K", sub: "MERCI" },
     label: { mode: "shipping", project: "", contents: "Peignoirs nid d'abeille", size: "L", qty: "12", room: "", orderRef: "KTX-2026-000000", toName: "", toPhone: "", toAddress: "", toCity: "", weight: "1,2", parcels: "1/1", cod: 0, carrier: "Amana", service: "Express 24 h", note: "" },
     ticket: { ref: "KTX-2026-000000", customer: "", lines: [{ name: "Drap housse percale 160×200", qty: 1, price: 450 }], payment: "Paiement à la livraison", message: "Merci pour votre confiance." },
@@ -419,9 +419,9 @@ export const STARTERS: { name: string; category: Category; simple?: boolean; bui
   simple("Kraft · icône seule · 60×40×30", "hospitality", "kraft", "rsc", [600, 400, 300], { ink: "#161513", logo: "icon" }),
   simple("Kraft brut · scotch logo seulement", "hospitality", "kraft", "rsc", [600, 400, 400], { printing: "none" }),
   simple("Kraft brut · scotch kraft logo", "hospitality", "kraft", "rsc", [600, 400, 300], { printing: "none", tapeStyle: "kraft" }),
-  simple("Blanc · logo noir · 60×40×40", "hospitality", "blanc", "rsc", [600, 400, 400], { tapeStyle: "white" }),
+  simple("Blanc · logo noir · 60×40×40", "hospitality", "blanc", "rsc", [600, 400, 400], { tapeStyle: "black" }),
   simple("Blanc · logo noir · XL 80×60×40", "hospitality", "blanc", "rsc", [800, 600, 400], { tapeStyle: "black", board: "BE-double" }),
-  simple("Noir · logo blanc · 60×40×30", "hospitality", "nuit", "rsc", [600, 400, 300], { ink: "#f8f6f0", tapeStyle: "black" }),
+  simple("Noir · logo blanc · 60×40×30", "hospitality", "nuit", "rsc", [600, 400, 300], { ink: "#f8f6f0", tapeStyle: "white" }),
   simple("Caisse longue rideaux · 100×40×30", "hospitality", "kraft", "rsc", [1000, 400, 300], { ink: "#161513", board: "BE-double" }),
   simple("Demi-caisse kraft · 40×30×30", "hospitality", "kraft", "rsc", [400, 300, 300], { ink: "#161513" }),
   // ---- simple e-commerce / retail ---------------------------------------------------
@@ -610,7 +610,7 @@ export const STARTERS: { name: string; category: Category; simple?: boolean; bui
     simple: true,
     build: () => {
       const d = applyPalette(emptyDesign("sticker"), "blanc");
-      return { ...d, kind: "sticker" as Kind, pattern: "none" as Pattern, foil: "none" as Foil, sticker: { shape: "rect" as const, size: 40, ring: "", center: " ", sub: "WWW.KANSOTEX.COM" } };
+      return { ...d, kind: "sticker" as Kind, pattern: "none" as Pattern, foil: "none" as Foil, sticker: { shape: "rect" as const, size: 40, ring: "", center: " ", sub: "KANSOTEX.COM" } };
     },
   },
 ];

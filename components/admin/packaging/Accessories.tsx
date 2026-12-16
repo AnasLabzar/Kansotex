@@ -232,7 +232,7 @@ function ContentsLabel({ d, uid }: { d: Design; uid: string }) {
   const l = d.label;
   const big = (l.contents || "Contenu").toUpperCase();
   const lines = wrap(big, 88, 7.2, 0.62).slice(0, 3);
-  const qrText = `https://www.kansotex.com/fr?colis=${encodeURIComponent(`${l.orderRef} ${l.parcels}`)}`;
+  const qrText = `https://kansotex.com/fr?colis=${encodeURIComponent(`${l.orderRef} ${l.parcels}`)}`;
   return (
     <g fontFamily={SANS} fill="#000">
       <rect width={100} height={150} fill="#fff" />
@@ -392,7 +392,7 @@ function Ticket({ d, uid, company }: { d: Design; uid: string; company: Company 
   y += 3;
   els.push(<Barcode key="bc" x={8} y={y} w={64} h={12} text={t.ref} />);
   y += 15;
-  els.push(<QR key="qr" x={W / 2 - 11} y={y} size={22} text={`https://www.kansotex.com/fr?ref=${encodeURIComponent(t.ref)}`} color="#000" />);
+  els.push(<QR key="qr" x={W / 2 - 11} y={y} size={22} text={`https://kansotex.com/fr?ref=${encodeURIComponent(t.ref)}`} color="#000" />);
   y += 25;
   wrap(t.message, 64, 3).forEach((m, i) =>
     els.push(
@@ -577,7 +577,7 @@ function DocFooter({ d, uid, company, sign }: { d: Design; uid: string; company:
         {legal}
       </text>
       <text x={14} y={285.5} fontSize={2.3} fill={GREY}>
-        {[company.website || "www.kansotex.com", company.phone || "+212 5 24 20 09 96"].join("  ·  ")}
+        {[company.website || "kansotex.com", company.phone || "+212 5 24 20 09 96"].join("  ·  ")}
       </text>
       <Icon uid={uid} d={{ ...d, foil: "none" }} cx={190} cy={283} size={7} color={INK} plain />
     </g>
@@ -690,7 +690,7 @@ function DeliveryNote({ d, uid, company }: { d: Design; uid: string; company: Co
               {l}
             </text>
           ))}
-        <QR x={166} y={202} size={30} text={`https://www.kansotex.com/fr?bl=${encodeURIComponent(doc.number)}`} color={INK} />
+        <QR x={166} y={202} size={30} text={`https://kansotex.com/fr?bl=${encodeURIComponent(doc.number)}`} color={INK} />
       </g>
       <g transform="translate(150 186)">
         <Barcode x={0} y={0} w={46} h={10} text={doc.number} color={INK} />
@@ -775,7 +775,7 @@ function PackingList({ d, uid, company }: { d: Design; uid: string; company: Com
         <text x={18} y={222.2} fontSize={2.8} fill={INK}>
           avec le même numéro de colis.
         </text>
-        <QR x={166} y={202} size={30} text={`https://www.kansotex.com/fr?colisage=${encodeURIComponent(doc.number)}`} color={INK} />
+        <QR x={166} y={202} size={30} text={`https://kansotex.com/fr?colisage=${encodeURIComponent(doc.number)}`} color={INK} />
       </g>
       <DocFooter d={d} uid={uid} company={company} sign={["Contrôlé par (atelier)", "Chargé par", "Réceptionné par"]} />
     </g>

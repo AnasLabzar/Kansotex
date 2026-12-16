@@ -14,15 +14,8 @@ const nextConfig: NextConfig = {
     'nodemailer',
     'sharp',
   ],
-  async redirects() {
-    return [
-      {
-        source: '/',
-        destination: '/fr',
-        permanent: true, // 308 permanent redirect
-      },
-    ];
-  },
+  // The "/" -> "/fr" redirect now lives in proxy.ts, together with the http/www fixes,
+  // so every non-canonical URL reaches its final address in one hop.
   images: {
     unoptimized: true,
     formats: ['image/avif', 'image/webp'],

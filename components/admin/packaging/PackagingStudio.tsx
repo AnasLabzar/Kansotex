@@ -54,7 +54,7 @@ const DEFAULT_COMPANY: Company = {
   country: "Maroc",
   phone: "",
   email: "",
-  website: "www.kansotex.com",
+  website: "kansotex.com",
   ice: "",
   identifiantFiscal: "",
   rc: "",

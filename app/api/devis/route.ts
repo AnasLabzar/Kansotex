@@ -91,7 +91,7 @@ export async function POST(req: Request) {
           image:
             typeof i.image === "string" && /^(https?:)?\//.test(i.image)
               ? i.image.startsWith("/") && !i.image.startsWith("//")
-                ? `https://www.kansotex.com${i.image}`
+                ? `https://kansotex.com${i.image}`
                 : i.image
               : undefined,
         }))

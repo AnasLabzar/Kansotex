@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Design } from "./brand";
 import { BOARDS } from "./brand";
-import { FaceSvg, Icon, ArtDefs, Tape, useUid, type ArtFace } from "./faces";
+import { FaceSvg, Icon, ArtDefs, Tape, TAPE_W, useUid, type ArtFace } from "./faces";
 import { coffretSkirt } from "./geometry";
 
 // =============================================================================
@@ -206,10 +206,10 @@ export function Box3D({ d, open, autoRotate, zoom, view, stage }: Props) {
               <Flap hinge={`translate3d(${X / 2}px, ${-Y / 2 + 0.8}px, 0) rotateY(90deg)`} w={Z} depth={F} angle={90 - open * 122} outer={outerFace("flap", W, W / 2)} inner={innerFace("insideWall", W, W / 2)} light={-0.1} />
               <Flap hinge={`translate3d(${-X / 2}px, ${-Y / 2 + 0.8}px, 0) rotateY(-90deg)`} w={Z} depth={F} angle={90 - open * 118} outer={outerFace("flap", W, W / 2)} inner={innerFace("insideWall", W, W / 2)} light={-0.06} />
               {open < 0.03 && d.box.tape !== "none" && (
-                <div style={{ position: "absolute", ...center(X + 2, 48 * s, `translateY(${-Y / 2 - 0.9}px) rotateX(90deg)`), width: X + 2, height: 48 * s }}>
-                  <svg viewBox={`0 0 ${L} 48`} preserveAspectRatio="none" style={fill}>
+                <div style={{ position: "absolute", ...center(X + 2, TAPE_W * s, `translateY(${-Y / 2 - 0.9}px) rotateX(90deg)`), width: X + 2, height: TAPE_W * s }}>
+                  <svg viewBox={`0 0 ${L} ${TAPE_W}`} preserveAspectRatio="none" style={fill}>
                     <ArtDefs uid={`${uid}t`} d={d} />
-                    <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={`${uid}t`} x={0} y={0} w={L} h={48} vertical={false} />
+                    <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={`${uid}t`} x={0} y={0} w={L} h={TAPE_W} vertical={false} />
                   </svg>
                 </div>
               )}

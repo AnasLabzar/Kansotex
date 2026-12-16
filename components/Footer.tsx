@@ -74,7 +74,7 @@ export function Footer() {
           <div>
             <h4 className="font-termina mb-8 text-[11px] font-bold uppercase tracking-[0.2em] text-[#a49a8d]">{removeAccents(t("discover"))}</h4>
             <ul className="flex flex-col gap-5">
-              {nav.map((item) => {
+              {nav.filter((item) => item.href !== "/blog").map((item) => {
                 let translationKey = "navUnivers";
                 if (item.href === "/savoir-faire") translationKey = "navSavoirFaire";
                 if (item.href === "/a-propos") translationKey = "navAbout";
@@ -154,11 +154,14 @@ export function Footer() {
                   INSTAGRAM
                 </a>
               </li>
+              {/* Hidden until lib/content.ts holds the real Facebook page (not facebook.com's home). */}
+              {brand.facebook.replace(/\/+$/, "").split("/").length > 3 ? (
               <li>
                 <a href={brand.facebook} target="_blank" rel="noreferrer" className="font-termina text-[10px] font-bold uppercase tracking-[0.15em] text-[#f3eee6]/80 transition-colors hover:text-white">
                   FACEBOOK
                 </a>
               </li>
+              ) : null}
               <li>
                 <a href={brand.pinterest} target="_blank" rel="noreferrer" className="font-termina text-[10px] font-bold uppercase tracking-[0.15em] text-[#f3eee6]/80 transition-colors hover:text-white">
                   PINTEREST

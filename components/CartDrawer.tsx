@@ -2,7 +2,7 @@
 
 import { useCart } from "@/lib/CartContext";
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/LocaleLink";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCurrency } from "@/lib/CurrencyContext";
@@ -291,7 +291,7 @@ export function CartDrawer() {
                   <ul className="space-y-2 text-[#d2cbbf]">
                     <li>
                       <Link
-                        href="/sur-mesure"
+                        href="/devis"
                         onClick={closeCart}
                         className="hover:text-white transition-colors block py-0.5"
                       >

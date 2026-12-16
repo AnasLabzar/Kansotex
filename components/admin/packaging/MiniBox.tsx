@@ -1,7 +1,7 @@
 "use client";
 
 import type { Design } from "./brand";
-import { FaceSvg, ArtDefs, Tape, useUid } from "./faces";
+import { FaceSvg, ArtDefs, Tape, TAPE_W, useUid } from "./faces";
 import { AccessorySvg, type Company } from "./Accessories";
 
 // Lightweight static 3D thumbnail (3 visible faces) for library cards.
@@ -50,7 +50,7 @@ export function RscTop({ d }: { d: Design }) {
       <rect width={L} height={W} fill={d.colors.outside} />
       {d.kraft && <rect width={L} height={W} filter={`url(#${uid}-kraft)`} opacity="0.55" />}
       <line x1="0" y1={W / 2} x2={L} y2={W / 2} stroke="rgba(0,0,0,0.25)" strokeWidth="1.2" />
-      {d.box.tape !== "none" && <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={uid} x={0} y={W / 2 - 24} w={L} h={48} vertical={false} />}
+      {d.box.tape !== "none" && <Tape kind={d.box.tape as "kraft" | "clear" | "branded"} style={d.box.tapeStyle} uid={uid} x={0} y={W / 2 - TAPE_W / 2} w={L} h={TAPE_W} vertical={false} />}
     </svg>
   );
 }

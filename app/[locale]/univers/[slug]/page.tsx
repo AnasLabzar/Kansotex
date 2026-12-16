@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/LocaleLink";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/PageHero";
 import { UnderlineLink } from "@/components/UnderlineLink";
-import { universes } from "@/lib/content";
+import { universes, universeText } from "@/lib/content";
 
 import { buildCanonicalMetadata } from "@/lib/seo";
 
@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const titleConfig = customTitles[slug] || {
     fr: `${item.title} — Étoffes & Confection`,
-    en: `${item.title} — Fabrics & Tailoring`,
+    en: `${item.titleEn} — Fabrics & Tailoring`,
     cat: "home",
   };
 
@@ -67,24 +67,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     locale,
     path: `/univers/${slug}`,
     title,
-    description: item.excerpt || item.description,
+    description: isEn ? item.excerptEn : item.excerpt,
     image: item.image,
     category: titleConfig.cat,
   });
 }
 
 export default async function UniverseDetailPage({ params }: Props) {
-  const { slug } = await params;
+  const { slug, locale } = await params;
+  const isEn = locale === "en";
   const item = universes.find((u) => u.slug === slug);
   if (!item) notFound();
 
   const others = universes.filter((u) => u.slug !== slug).slice(0, 3);
+  const text = universeText(item, locale);
 
   return (
     <div>
       <PageHero
-        title={item.title}
-        kicker={item.kicker}
+        title={text.title}
+        kicker={text.kicker}
         tone={item.tone}
         image={item.image}
       />
@@ -94,7 +96,7 @@ export default async function UniverseDetailPage({ params }: Props) {
           <div className="relative aspect-[4/5] overflow-hidden bg-cream-dark">
             <Image
               src={item.image}
-              alt={item.title}
+              alt={text.title}
               fill
               className="object-cover"
               sizes="50vw"
@@ -102,16 +104,16 @@ export default async function UniverseDetailPage({ params }: Props) {
           </div>
           <div>
             <p className="text-[11px] uppercase tracking-[0.32em] text-muted">
-              {item.kicker} · In &amp; Outdoor
+              {text.kicker} · In &amp; Outdoor
             </p>
             <h2 className="editorial mt-4 text-4xl leading-tight md:text-5xl">
-              {item.title}
+              {text.title}
             </h2>
             <p className="mt-6 max-w-md text-sm leading-relaxed text-muted">
-              {item.description}
+              {text.description}
             </p>
             <div className="mt-10">
-              <UnderlineLink href="/contact">Parler de votre projet</UnderlineLink>
+              <UnderlineLink href="/contact">{isEn ? "Discuss your project" : "Parler de votre projet"}</UnderlineLink>
             </div>
           </div>
         </div>
@@ -119,7 +121,7 @@ export default async function UniverseDetailPage({ params }: Props) {
 
       <section className="bg-cream px-6 pb-24 md:px-12">
         <p className="mb-8 text-center text-[11px] uppercase tracking-[0.28em]">
-          Autres univers
+          {isEn ? "Other collections" : "Autres univers"}
         </p>
         <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
           {others.map((other) => (
@@ -127,14 +129,14 @@ export default async function UniverseDetailPage({ params }: Props) {
               <div className="relative aspect-[16/10] overflow-hidden bg-cream-dark">
                 <Image
                   src={other.image}
-                  alt={other.title}
+                  alt={universeText(other, locale).title}
                   fill
                   className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                   sizes="33vw"
                 />
               </div>
               <h3 className="mt-3 text-center text-[11px] uppercase tracking-[0.24em]">
-                {other.title}
+                {universeText(other, locale).title}
               </h3>
             </Link>
           ))}

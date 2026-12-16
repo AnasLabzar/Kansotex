@@ -3,6 +3,7 @@ import { db } from "@/prisma/db";
 import { universes } from "@/lib/content";
 
 const BASE_URL = "https://kansotex.com";
+const STATIC_CONTENT_UPDATED_AT = "2026-12-16";
 const LOCALES = ["fr", "en"] as const;
 
 /**
@@ -38,7 +39,9 @@ function toAbsoluteImageUrl(path: string | null | undefined): string | null {
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [];
-  const now = new Date();
+  // Google only trusts <lastmod> when it is honest. Bump this date when the copy of the static
+  // pages or universes really changes (do not use "now": it changes on every request).
+  const now = new Date(STATIC_CONTENT_UPDATED_AT);
 
   // ---------------------------------------------------------------------------
   // 1. Core Static Brand Pages (with multilingual alternates)
@@ -175,6 +178,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       images: [`${BASE_URL}/gallery/Kansotex-outdoor-terasse-rooftop.webp`],
     },
+    { path: "/faq", priority: 0.7, changeFrequency: "monthly" },
+    { path: "/livraison", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/echantillons", priority: 0.7, changeFrequency: "monthly" },
+    { path: "/guide", priority: 0.6, changeFrequency: "monthly" },
     {
       path: "/mentions-legales",
       priority: 0.30,
@@ -253,18 +260,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.warn("Sitemap: Live DB query unavailable, switching to local catalog fallback:", error);
   }
 
-  // Fallback if DB is disconnected or empty during compilation
-  if (!products || products.length === 0) {
-    try {
-      const { fakeProducts, fakeCategories } = await import("@/prisma/fakeData");
-      const categoryMap = new Map(fakeCategories.map((c) => [c.id, c]));
-      products = fakeProducts.map((p) => ({
-        ...p,
-        category: categoryMap.get(p.categoryId),
-        updatedAt: now.toISOString(),
-      }));
-    } catch {}
-  }
+  // No fallback to demo data: if the database is unreachable, product URLs are simply left out
+  // this time rather than publishing fake products that would 404.
 
   for (const p of products) {
     // User constraint: ZERO focus on tapis (rugs)
